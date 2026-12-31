@@ -107,10 +107,11 @@ function edit(groups) {
 document.querySelector('#new').onclick = () => addRule({keys:[]});
 const grok = document.querySelector('#grok');
 const premium = document.querySelector('#premium');
+const exceptions = document.querySelector('#exceptions');
 const words = document.querySelector('#words');
 document.querySelector('#reset').onclick = () => {
   grok.checked = premium.checked = true;
-  words.value = '';
+  words.value = exceptions.value = '';
   edit(defaults);
 };
 
@@ -134,9 +135,9 @@ form.onsubmit = async event => {
   event.preventDefault();
   const groups = readGroups();
   try {
-    const keywords = [...new Set(words.value.split(/[,，\n]/).map(s => s.trim()).filter(Boolean))];
-    const config = {groups, keywords, grok:grok.checked, premium:premium.checked};
-    await chrome.storage.local.set(config);
+    const keywords = entries(words);
+    const config = {groups, keywords, exceptions:entries(exceptions), grok:grok.checked, premium:premium.checked};
+    await saveSettings(config);
     document.querySelector('#menu').open = false;
     statusLine.textContent = config.grok || config.premium || keywords.length || groups.some(g => g.keys.length) ? t('Rules saved') : t('All filters off');
     await refresh(config);
@@ -153,6 +154,7 @@ form.onsubmit = async event => {
   const config = settings(saved);
   grok.checked = config.grok;
   premium.checked = config.premium;
+  exceptions.value = config.exceptions.join('\n');
   words.value = config.keywords.join('\n');
   edit(config.groups);
   await refresh(config);
@@ -229,4 +231,58 @@ language.onchange = async () => {
   await showTotal();
   if (historyPanel.open) await showHistory();
   await refresh(settings(await chrome.storage.local.get(preferenceKeys)));
+};
+
+function entries(field) {
+  return [...new Set(field.value.split(/[,，\n]/).map(s => s.trim()).filter(Boolean))];
+}
+
+async function saveSettings(config) {
+  await chrome.storage.local.set(config);
+  const saved = await chrome.storage.local.get(Object.keys(config));
+  for (const key of Object.keys(config)) {
+    if (JSON.stringify(saved[key]) !== JSON.stringify(config[key])) throw Error('Storage verification failed');
+  }
+}
+
+document.querySelector('#export').onclick = async () => {
+  try {
+    const saved = await chrome.storage.local.get([...preferenceKeys,'language']);
+    const data = {format:'blue-killer-1', ...settings(saved), language:saved.language ?? 'en'};
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
+    link.download = 'blue-killer-settings.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 15000);
+  } catch {
+    statusLine.textContent = t('Could not export settings.');
+  }
+};
+
+function readBackup(data) {
+  const {format,language,groups,keywords,exceptions,grok,premium} = data;
+  const listValid = list => Array.isArray(list) && list.every(s => typeof s === 'string' && s.trim() !== '');
+  if (format !== 'blue-killer-1' || !['en','zh'].includes(language) ||
+      !listValid(keywords) || !listValid(exceptions) ||
+      typeof grok !== 'boolean' || typeof premium !== 'boolean' ||
+      !Array.isArray(groups) || !groups.every(g => Array.isArray(g.keys) &&
+        g.keys.every(k => typeof k === 'string' && Object.hasOwn(conditions,k)))) {
+    throw Error('Invalid settings');
+  }
+  return {language,groups:groups.map(g => ({keys:g.keys})),keywords,exceptions,grok,premium};
+}
+const backup = document.querySelector('#backup');
+document.querySelector('#import').onclick = () => backup.click();
+backup.onchange = async () => {
+  const file = backup.files[0];
+  if (!file) return;
+  backup.value = '';
+  try {
+    const config = readBackup(JSON.parse(await file.text()));
+    if (!confirm(t('Replace saved settings with this backup?'))) return;
+    await saveSettings(config);
+    location.reload();
+  } catch {
+    statusLine.textContent = t('Could not import settings.');
+  }
 };

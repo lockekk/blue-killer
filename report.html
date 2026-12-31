@@ -23,7 +23,7 @@ input{accent-color:var(--accent);width:16px;height:16px}
 select{padding:5px;border-radius:6px;font:inherit}
 form{padding-top:10px}
 form button:not([type=submit]){background:transparent;color:var(--accent);padding:7px 4px}
-form section:last-child{margin-top:10px}
+form section:last-child{margin-top:10px;position:sticky;bottom:0;background:Canvas;padding:6px 0}
 small{text-align:right}
 </style>
 <header><strong>blue-killer</strong><select id="language" aria-label="Language / 语言">
@@ -39,9 +39,15 @@ small{text-align:right}
 <label><input id="grok" type="checkbox">Grok mentions, @grok requests and tools</label>
 <label><input id="premium" type="checkbox">Subscribe to Premium prompts</label>
 <p>These hide matching posts, replies and page elements.</p>
-<label for="words"><strong>Keywords</strong></label>
-<p>Any word or phrase can match on its own.</p>
+<label for="words"><strong>Keywords and @authors</strong></label>
+<p>Use @name to hide posts by that author. Words match post text.</p>
 <textarea id="words" rows="2" placeholder="One per line or separated by commas"></textarea>
+<label for="exceptions"><strong>Exceptions</strong></label>
+<p>Always show posts matching these words or @authors, including quotes. Exceptions win.</p>
+<textarea id="exceptions" rows="2" placeholder="One per line or separated by commas"></textarea>
+<section><button type="button" id="export">Export settings</button>
+<button type="button" id="import">Import settings</button></section>
+<input type="file" hidden id="backup" accept=".json">
 <p>Each rule requires all checked conditions. Empty rules are ignored.</p>
 <div id="groups"></div>
 <section><button type="button" id="new">+ Add rule</button>

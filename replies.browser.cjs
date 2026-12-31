@@ -95,6 +95,7 @@ const assert = require('node:assert/strict');
     assert.doesNotMatch(copied, /@example|今天/);
     async function apply(expected) {
       await popup.click('[type=submit]');
+      await popup.waitForSelector('#menu:not([open])');
       await popup.locator('h1').filter({hasText:expected + ' matched'}).waitFor({timeout:3000});
       assert.equal((await visible()).length, 5);
       await popup.click('#menu summary');
@@ -143,6 +144,29 @@ const assert = require('node:assert/strict');
     popup.once('dialog', d => d.accept());
     await popup.click('#clear');
     await popup.getByText('No saved matches yet.').waitFor({timeout:3000});
+    popup.setDefaultTimeout(4000);
+    await popup.click('#history summary');
+    if (!await popup.isVisible('#words')) await popup.click('#menu summary');
+    await popup.fill('#words','@EXAMPLE4, reply');
+    await popup.fill('#exceptions','Reply');
+    await popup.click('[type=submit]');
+    await popup.locator('main details').getByText('Exception').first().waitFor({state:'attached',timeout:3000});
+    assert.equal((await visible()).length,5);
+    await popup.click('#menu summary');
+    const download = popup.waitForEvent('download',{timeout:3000});
+    await popup.click('#export');
+    const file = await (await download).path();
+    const backup = JSON.parse(require('node:fs').readFileSync(file,'utf8'));
+    assert.deepEqual(backup.exceptions,['Reply']);
+    assert.deepEqual(backup.keywords,['@EXAMPLE4','reply']);
+    assert.ok(!Object.keys(backup).some(k => k.startsWith('match:')));
+    await popup.fill('#exceptions','@other');
+    await popup.click('[type=submit]');
+    await page.locator('article').last().waitFor({state:'hidden',timeout:3000});
+    popup.once('dialog',d => d.accept());
+    await popup.setInputFiles('#backup',file);
+    await page.locator('article').last().waitFor({state:'visible',timeout:3000});
+    await worker.evaluate(() => chrome.storage.local.set({keywords:[],exceptions:[]}));
     await popup.close();
     await page.evaluate(() => {
       const post = document.querySelector('article');
@@ -187,6 +211,24 @@ const assert = require('node:assert/strict');
     await outer.evaluate(post => post.insertAdjacentHTML('beforeend','<div role="link"><div data-testid="tweetText">@GROK verify</div></div>'));
     await outer.waitFor({state:'hidden',timeout:3000});
     await worker.evaluate(() => chrome.storage.local.set({grok:false}));
+    await outer.waitFor({state:'visible',timeout:3000});
+    await worker.evaluate(() => chrome.storage.local.set({keywords:['@example4'],exceptions:['@EXAMPLE4'],grok:true}));
+    await outer.waitFor({state:'visible',timeout:3000});
+    await worker.evaluate(() => chrome.storage.local.set({keywords:['@example4'],exceptions:['@example40'],grok:false}));
+    await outer.waitFor({state:'hidden',timeout:3000});
+    await outer.evaluate(post => {
+      post.querySelector('[data-testid="User-Name"]').textContent = '@other';
+      post.querySelector('[data-testid="tweetText"]').textContent = 'Mention @example4';
+    });
+    await outer.waitFor({state:'visible',timeout:3000});
+    await outer.evaluate(post => {
+      post.__reactFiber$fixture.return.memoizedProps.tweet.quoted_status = {
+        id_str:'990', user:{screen_name:'Example4'}
+      };
+      post.lastChild.firstChild.textContent = 'quoted text';
+    });
+    await outer.waitFor({state:'hidden',timeout:3000});
+    await worker.evaluate(() => chrome.storage.local.set({exceptions:['quoted text']}));
     await outer.waitFor({state:'visible',timeout:3000});
   } finally {
     await context.close();

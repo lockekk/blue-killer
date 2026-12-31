@@ -17,6 +17,7 @@
   function signals(item) {
     const user = item.user ?? item.core?.user_results?.result;
     return {
+      screenName: user?.core?.screen_name ?? user?.legacy?.screen_name ?? user?.screen_name,
       blue: user?.is_blue_verified ?? user?.legacy?.is_blue_verified,
       type: user?.verification?.verified_type ?? user?.legacy?.verified_type ?? user?.verified_type,
       following: user?.relationship_perspectives?.following ?? user?.legacy?.following ?? user?.following,
@@ -42,6 +43,7 @@
     const type = local.type ?? data?.type;
     const following = local.following ?? data?.following;
     return {
+      screenName: local.screenName ?? data?.screenName,
       blue: ['Business', 'Government'].includes(type) ? false : local.blue ?? data?.blue,
       unfollowed: typeof following === 'boolean' ? !following : undefined,
       chinese: lang ? /^zh(?:-|$)/i.test(lang) : undefined

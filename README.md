@@ -70,3 +70,11 @@ If blue-killer makes your feed easier to read, [buy me a coffee on Ko-fi](https:
 ## License
 
 [GNU General Public License v3.0](LICENSE)
+
+## Authors, exceptions and upgrades
+
+Under **Filters**, enter exact handles such as `@example` or text phrases, separated by commas or newlines. Handles match the author regardless of case. Mentioning an account does not count as being its author. A listed author is hidden directly, including when quoted. Plain keywords still use the review behavior above.
+
+**Exceptions** take priority. If the author or text of a post or its quote matches an exception, the whole post stays visible and no new match is saved. Existing history remains available.
+
+Click **Save**. Settings persist in Chrome local storage when updating the same extension in the same browser profile. For unpacked upgrades keep the same folder and use Reload. Before removing the extension, moving it or changing profiles, use **Export settings** to download your saved filters and language. **Import settings** validates the file and asks before replacing settings. The JSON contains private handles and terms in plain text. It excludes history.

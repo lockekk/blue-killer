@@ -39,6 +39,14 @@ function cleanPage() {
   for (const el of targets) el.toggleAttribute('data-quiet-x-ui', true);
 }
 
+function authorHandle(name, screenName) {
+  if (screenName && /^\w{1,15}$/.test(screenName)) return '@' + screenName;
+  const path = name?.querySelector('a[href^="/"]')?.pathname;
+  const user = path?.match(/^\/(\w{1,15})\/?$/)?.[1];
+  if (user) return '@' + user;
+  return name?.textContent.match(/@\w{1,15}(?!\w)/g)?.at(-1);
+}
+
 function counts() {
   cleanPage();
   const posts = document.querySelectorAll('article[data-testid="tweet"]');
@@ -49,16 +57,31 @@ function counts() {
     const bodies = [...post.querySelectorAll('[data-testid="tweetText"]')];
     const quotedBody = bodies.find(el => el.closest('[role="link"], [data-testid="quoteTweet"]')) ?? bodies[1];
     const text = bodies.find(el => el !== quotedBody)?.textContent ?? '';
-    const decision = evaluateRules(config.groups, facts, config.keywords, text);
     const quote = facts.quote ?? {};
+    const names = [...post.querySelectorAll('[data-testid="User-Name"]')];
+    const quoteName = names.find(el => el.closest('[role="link"], [data-testid="quoteTweet"]')) ?? names[1];
+    const handle = authorHandle(names.find(el => el !== quoteName), facts.screenName);
+    const quoteHandle = authorHandle(quoteName, quote.screenName);
+    const quoteText = quotedBody?.textContent || quote.text || '';
+    if (config.exceptions.some(entry => matchesEntry(entry, handle, text) ||
+        matchesEntry(entry, quoteHandle, quoteText) || matchesEntry(entry, quoteHandle, quote.text || ''))) {
+      post.removeAttribute('data-quiet-x-hidden');
+      decisions.set(post, {reason:'keep-exception', label:'Exception', handle, id:facts.id,
+        text:Array.from(text.trim()).slice(0,150).join('')});
+      continue;
+    }
+    const decision = evaluateRules(config.groups, facts, config.keywords, text);
+    decision.handle = handle;
+    const listed = author => config.keywords.some(entry => entry.startsWith('@') &&
+      matchesEntry(entry, author, '')) ? 'Listed author' : undefined;
     const quoted = evaluateRules(config.groups, {
       ...quote,
       chinese: quote.chinese ?? (quotedBody?.lang ? /^zh(?:-|$)/i.test(quotedBody.lang) : undefined)
-    }, config.keywords, quotedBody?.textContent || quote.text || '');
-    const directHit = pageMatch(config, text + ' ' +
+    }, config.keywords, quoteText);
+    const directHit = listed(handle) || pageMatch(config, text + ' ' +
       (post.querySelector('[data-testid="User-Name"]')?.textContent || '') + ' ' +
       [...post.querySelectorAll('a[href="/grok" i]')].filter(a => !a.closest('[role="link"], [data-testid="quoteTweet"]')).map(() => '@grok').join(' '));
-    const quoteHit = pageMatch(config, (quotedBody?.textContent || '') + ' ' + (quote.text || ''));
+    const quoteHit = listed(quoteHandle) || pageMatch(config, (quotedBody?.textContent || '') + ' ' + (quote.text || ''));
     if (directHit) {
       decision.label = directHit + (decision.reason.startsWith('match-') ? ' / ' + decision.label : '');
       decision.reason = 'match-rule';
@@ -112,11 +135,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   config = message.config;
   update();
   respond({saveError, posts:Array.from(document.querySelectorAll('article[data-testid="tweet"]'), post => {
-    const handle = post.querySelector('[data-testid="User-Name"]')?.textContent.match(/@[\w]{1,15}/)?.[0];
-    return {
-      handle,
-      ...decisions.get(post)
-    };
+    return decisions.get(post);
   })});
 });
 async function load() {

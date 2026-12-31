@@ -8,7 +8,12 @@ const zh = {
   'Grok mentions, @grok requests and tools':'提及 Grok 的内容、@grok 请求和相关工具',
   'Subscribe to Premium prompts':'订阅 Premium 的提示',
   'These hide matching posts, replies and page elements.':'隐藏匹配的推文、回复和页面元素。',
-  'Keywords':'关键词', 'Any word or phrase can match on its own.':'包含任一关键词或短语即可匹配。',
+  'Keywords and @authors':'关键词和 @作者', 'Use @name to hide posts by that author. Words match post text.':'输入 @用户名 隐藏该作者的推文。关键词匹配推文正文。',
+  'Exceptions':'例外列表', 'Exception':'例外', 'Listed author':'作者在过滤列表中',
+  'Always show posts matching these words or @authors, including quotes. Exceptions win.':'推文或引用内容匹配以下关键词或 @作者 时始终显示。例外优先。',
+  'Export settings':'导出设置', 'Import settings':'导入设置',
+  'Replace saved settings with this backup?':'用此备份替换已保存的设置吗？',
+  'Could not import settings.':'无法导入设置。', 'Could not export settings.':'无法导出设置。',
   'One per line or separated by commas':'每行一个，或用逗号分隔',
   'Each rule requires all checked conditions. Empty rules are ignored.':'每条规则需满足所有勾选的条件。空规则将被忽略。',
   '+ Add rule':'+ 添加规则', 'Reset defaults':'恢复默认设置', 'Save':'保存',
@@ -56,5 +61,5 @@ for (const el of document.querySelectorAll('header button, #history summary, #hi
 function localizeUI() {
   document.documentElement.lang = language.value === 'zh' ? 'zh-CN' : 'en';
   for (const [node,key] of fixedText) node.data = t(key);
-  document.querySelector('#words').placeholder = t('One per line or separated by commas');
+  document.querySelector('#exceptions').placeholder = document.querySelector('#words').placeholder = t('One per line or separated by commas');
 }

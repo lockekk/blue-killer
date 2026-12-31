@@ -13,7 +13,13 @@ const defaults = [
 function settings(saved) {
   const groups = (saved.groups ?? defaults).flatMap(group =>
     group.mode === 'any' ? group.keys.map(key => ({keys:[key]})) : [{keys:group.keys}]);
-  return {groups, grok:saved.grok ?? true, premium:saved.premium ?? true, keywords:saved.keywords ?? []};
+  return {groups, exceptions:saved.exceptions ?? [], grok:saved.grok ?? true, premium:saved.premium ?? true, keywords:saved.keywords ?? []};
+}
+
+function matchesEntry(entry, handle, text) {
+  if (!entry) return false;
+  const value = entry.toLowerCase();
+  return value.startsWith('@') ? value === handle?.toLowerCase() : text.toLowerCase().includes(value);
 }
 
 function evaluateRules(groups, facts, keywords = [], text = '') {
@@ -31,9 +37,9 @@ function evaluateRules(groups, facts, keywords = [], text = '') {
       for (const key of keys) if (facts[key] !== true) misses.add(key);
     }
   }
-  const content = text.toLowerCase();
+
   for (const word of keywords) {
-    if (word && content.includes(word.toLowerCase())) reasons.push('Keyword “' + word + '”');
+    if (!word.startsWith('@') && matchesEntry(word, null, text)) reasons.push('Keyword “' + word + '”');
   }
   if (reasons.length) return {reason: ad ? 'match-ad' : 'match-rule', label: reasons.join(' / ')};
   const missing = [...misses].filter(key => facts[key] == null);
@@ -44,7 +50,7 @@ function evaluateRules(groups, facts, keywords = [], text = '') {
   return {reason, label: notes.join(' · ') || 'Filters off'};
 }
 
-const preferenceKeys = ['groups', 'keywords', 'grok', 'premium'];
+const preferenceKeys = ['groups', 'keywords', 'exceptions', 'grok', 'premium'];
 function pageMatch(config, text) {
   if (config.grok && /(?:^|[^a-z0-9_])(?:super)?grok(?:\d+)?(?![a-z0-9_])/i.test(text)) return 'Grok mention';
   if (config.premium && /(?:subscribe|upgrade|sign up)\s+(?:to|for)\s+(?:x\s+)?premium|(?:订阅|訂閱|升级至|升級至)\s*(?:X\s*)?Premium/i.test(text)) return 'Subscribe to Premium';
