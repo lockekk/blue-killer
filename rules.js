@@ -1,7 +1,7 @@
 const conditions = {
   blue: ['Blue tag', 'No blue tag', 'Unknown badge'],
   unfollowed: ['I don’t follow', 'You follow this author', 'Unknown follow status'],
-  chinese: ['Chinese text', 'Language not marked Chinese', 'Unknown language'],
+  chinese: ['中文推', 'Language not marked Chinese', 'Unknown language'],
   ad: ['Ad', 'No ad detected', 'Unknown ad status']
 };
 const defaults = [
