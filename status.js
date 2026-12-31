@@ -10,12 +10,3 @@ chrome.runtime.onMessage.addListener(({ total, ads, matches, missing, follow }, 
   chrome.action.setTitle({ tabId, title });
   chrome.action.setBadgeText({ tabId, text: total ? String(ads + matches) : '…' });
 });
-
-chrome.action.onClicked.addListener(async ({ id: tabId }) => {
-  const title = await chrome.action.getTitle({ tabId });
-  try {
-    await chrome.tabs.sendMessage(tabId, title);
-  } catch {
-    await chrome.action.setBadgeText({ tabId, text: '?' });
-  }
-});

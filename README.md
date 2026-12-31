@@ -15,3 +15,5 @@ Reload Quiet X Feed in chrome://extensions and refresh the X tab. In DevTools Co
 Run `node replies.browser.cjs` with playwright-core and its Chromium installed to load the unpacked extension against a simulated thread in an isolated browser.
 
 Pin Quiet X Feed from Chrome's Extensions menu. Its badge shows how many currently loaded posts are hidden. Click the icon on X for a summary. A zero means no matches, … means waiting for posts, and ? means open X and refresh the tab. Counts stay in Chrome.
+
+The popup shows a snapshot of currently loaded posts. Expand the visible group to check individual decisions. Copy summary includes counts and reasons only. Select text manually to copy a preview. Previews are local and disappear when the popup closes. Reload the unpacked extension and refresh X after updating.

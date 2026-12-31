@@ -24,6 +24,9 @@ const assert = require('node:assert/strict');
           const post = document.createElement('article');
           post.dataset.testid = 'tweet';
           post.innerHTML = '<span>' + label + '</span>';
+          post.insertAdjacentHTML('beforeend', '<div data-testid="User-Name">@example' + i +
+            '</div><div data-testid="tweetText">' + (i === 0 ? '今天的新闻' : label) +
+            '</div><a href="/example/status/' + (i+2) + '"><time></time></a>');
           post.__reactFiber$fixture = { return: { memoizedProps: { tweet: {
             id_str: String(i+2), lang: i === 4 ? 'en' : 'zh',
             user: { is_blue_verified: true, following: [false,true,undefined,false,false][i] }
@@ -34,7 +37,7 @@ const assert = require('node:assert/strict');
     });
     await page.click('button');
     await page.waitForSelector('article:last-child[data-quiet-x-reason]', {timeout: 4000});
-    const visible = () => page.locator('article:visible').allTextContents();
+    const visible = () => page.locator('article:visible span').allTextContents();
     console.log('Visible', await visible());
     assert.deepEqual(await visible(), ['Followed Chinese blue check','Unknown follow status','English reply']);
     const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
@@ -47,6 +50,28 @@ const assert = require('node:assert/strict');
     console.log(summary);
     assert.equal(summary[0], '2');
     assert.match(summary[1], /follow status is unknown: 1/);
+    const popup = await context.newPage();
+
+    // A separate test tab takes focus, so direct the popup query back to the fixture.
+    await page.bringToFront();
+    await popup.goto(new URL('/report.html', worker.url()).href);
+    console.log(await popup.locator('body').innerText());
+    await popup.bringToFront();
+    await popup.locator('h1').waitFor({timeout:3000});
+    assert.equal(await popup.locator('h1').textContent(), '2 hidden of 5 loaded');
+    assert.match(await popup.locator('main').innerText(), /今天的新闻/);
+    assert.match(await popup.locator('main').innerText(), /Ad label/);
+    if (process.env.REPORT) await popup.locator('body').screenshot({path: process.env.REPORT});
+    await popup.click('summary');
+    assert.match(await popup.locator('details').innerText(), /Language not marked Chinese/);
+    await popup.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, 'writeText', {value: async text => {window.copied = text;}});
+    });
+    await popup.click('button');
+    const copied = await popup.evaluate(() => window.copied);
+    assert.match(copied, /Ad label: 1/);
+    assert.doesNotMatch(copied, /@example|今天/);
+    await popup.close();
     if (process.env.ARTIFACT) await page.screenshot({path: process.env.ARTIFACT});
     await page.evaluate(() => {
       const post = document.querySelector('article');

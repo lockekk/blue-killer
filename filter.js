@@ -52,14 +52,18 @@
         const href = post.querySelector('[data-testid="User-Name"] time')?.closest('a')?.pathname ??
           post.querySelector('time')?.closest('a')?.pathname;
         const id = href?.match(/\/status\/(\d+)/)?.[1];
-        const ad = post.closest('[data-testid="placementTracking"]') ||
-          post.querySelector('[data-testid="placementTracking"]') ||
+        const placement = post.closest('[data-testid="placementTracking"]') ||
+          post.querySelector('[data-testid="placementTracking"]');
+        const ad = placement ||
           [...post.querySelectorAll('span')].some(span =>
             /^(Ad|Promoted|广告|廣告|推广|推廣)$/.test(span.textContent.trim()) &&
             !span.closest('[data-testid="tweetText"], [data-testid="User-Name"], [role="link"], a'));
         const rendered = renderedTweet(post, id);
         const data = records.get(id ?? String(rendered?.id_str ?? rendered?.rest_id));
         const reason = decide(ad, data, rendered, post);
+        if (reason === 'hide-ad') {
+          post.dataset.quietXAd = data?.ad ? 'promotion' : placement ? 'placement' : 'label';
+        }
         post.toggleAttribute('data-quiet-x-hidden', reason.startsWith('hide-'));
         if (reasons.get(post) !== reason) {
           reasons.set(post, reason);

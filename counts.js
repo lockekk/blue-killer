@@ -25,7 +25,19 @@ new MutationObserver(() => {
   timer ??= setTimeout(update, 300);
 }).observe(document, { subtree: true, childList: true, attributes: true,
   attributeFilter: ['data-quiet-x-reason'] });
-chrome.runtime.onMessage.addListener(message => {
-  if (typeof message === 'string') window.alert(message);
+// Return a snapshot only when the person opens the toolbar popup.
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message !== 'snapshot') return;
+  respond(Array.from(document.querySelectorAll('article[data-testid="tweet"]'), post => {
+    const text = post.querySelector('[data-testid="tweetText"]')?.textContent ||
+      post.querySelector('img[alt]:not([alt=""])')?.alt || '';
+    const handle = post.querySelector('[data-testid="User-Name"]')?.textContent.match(/@[\w]{1,15}/)?.[0];
+    const path = post.querySelector('time')?.closest('a')?.pathname;
+    return {
+      handle, text: Array.from(text.trim()).slice(0, 150).join(''),
+      id: path?.match(/\/status\/(\d+)/)?.[1],
+      reason: post.dataset.quietXReason, ad: post.dataset.quietXAd
+    };
+  }));
 });
 update();
