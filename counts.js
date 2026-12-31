@@ -1,12 +1,25 @@
 let config;
 const recorded = new Map();
 let saveError = false;
-function record(entries) {
+// Chrome can leave an old content script running after an extension reload.
+function staleContext(error) {
+  if (chrome.runtime?.id && !error?.message?.includes('Extension context invalidated')) return false;
+  observer.disconnect();
+  if (timer != null) cancelAnimationFrame(timer);
+  config = undefined;
+  return true;
+}
+
+async function record(entries) {
   if (!Object.keys(entries).length) return;
-  chrome.storage.local.set(entries).then(() => { saveError = false; }).catch(() => {
+  try {
+    await chrome.storage.local.set(entries);
+    saveError = false;
+  } catch (error) {
+    if (staleContext(error)) return;
     saveError = true;
     for (const key of Object.keys(entries)) recorded.delete(key);
-  });
+  }
 }
 const decisions = new WeakMap();
 // Hide the smallest matching control or message, never its enclosing timeline.
@@ -123,11 +136,12 @@ function counts() {
 let timer;
 function update() {
   timer = null;
-  if (config) counts();
+  if (config && !staleContext()) counts();
 }
-new MutationObserver(() => {
+const observer = new MutationObserver(() => {
   timer ??= requestAnimationFrame(update);
-}).observe(document, { subtree: true, childList: true, characterData: true, attributes: true,
+});
+observer.observe(document, { subtree: true, childList: true, characterData: true, attributes: true,
   attributeFilter: ['data-quiet-x-facts','href','aria-label','title','data-testid'] });
 // Return a snapshot only when the person opens the toolbar popup.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
@@ -139,7 +153,12 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   })});
 });
 async function load() {
-  config = settings(await chrome.storage.local.get(preferenceKeys));
+  try {
+    config = settings(await chrome.storage.local.get(preferenceKeys));
+  } catch (error) {
+    if (!staleContext(error)) throw error;
+    return;
+  }
   update();
 }
 chrome.storage.onChanged.addListener((changes, area) => {
