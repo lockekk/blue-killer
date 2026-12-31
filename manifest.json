@@ -1,6 +1,7 @@
 {
   "manifest_version": 3,
   "name": "blue-killer",
+  "description": "Filter posts and replies on X by blue tag, follow status, language, ads or keywords. Hide Grok and Premium prompts.",
   "version": "0.2.1",
   "content_scripts": [
     {
