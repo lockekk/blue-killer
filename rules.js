@@ -13,7 +13,7 @@ const defaults = [
 function settings(saved) {
   const groups = (saved.groups ?? defaults).flatMap(group =>
     group.mode === 'any' ? group.keys.map(key => ({keys:[key]})) : [{keys:group.keys}]);
-  return {groups, keywords:saved.keywords ?? []};
+  return {groups, grok:saved.grok ?? true, premium:saved.premium ?? true, keywords:saved.keywords ?? []};
 }
 
 function evaluateRules(groups, facts, keywords = [], text = '') {
@@ -42,4 +42,10 @@ function evaluateRules(groups, facts, keywords = [], text = '') {
   const notes = [...misses].map(key => conditions[key][facts[key] == null ? 2 : 1]);
   if (keywords.length) notes.push('No keyword matched');
   return {reason, label: notes.join(' · ') || 'Filters off'};
+}
+
+const preferenceKeys = ['groups', 'keywords', 'grok', 'premium'];
+function pageMatch(config, text) {
+  if (config.grok && /(?:^|[^a-z0-9_])(?:super)?grok(?:\d+)?(?![a-z0-9_])/i.test(text)) return 'Grok mention';
+  if (config.premium && /(?:subscribe|upgrade|sign up)\s+(?:to|for)\s+(?:x\s+)?premium|(?:订阅|訂閱|升级至|升級至)\s*(?:X\s*)?Premium/i.test(text)) return 'Subscribe to Premium';
 }

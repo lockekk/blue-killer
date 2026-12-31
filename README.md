@@ -15,3 +15,7 @@ Outside incognito, matches with a post ID are saved in Chrome local storage with
 Detection uses the page and responses X already loaded. No extra network requests are made by the filter. X can omit data or change its markup.
 
 Run `node --test filter.test.cjs` for simulated inputs. With playwright-core and its Chromium installed, run `node replies.browser.cjs` for a simulated thread and popup.
+
+## Hide on X
+
+Filters includes two independent options, enabled by default for new and existing users. The Grok option hides posts, replies and quotes mentioning Grok or calling @grok, plus Grok navigation and tools. The Premium option hides subscription prompts and posts containing “Subscribe to Premium”. Both take effect immediately on Save. A tool button alone does not hide the post. Page controls do not count toward saved matches.

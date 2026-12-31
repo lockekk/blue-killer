@@ -34,7 +34,7 @@ function render(posts) {
   const heading = add(main, 'h1', matched.length + ' matched of ' + posts.length + ' loaded');
   const hidden = matched.filter(p => p.hidden).length;
   const matches = matched.length - hidden;
-  add(main, 'p', hidden + ' hidden due to quotes · ' + matches + ' preview only');
+  add(main, 'p', hidden + ' hidden · ' + matches + ' preview only');
   const summary = ['blue-killer', heading.textContent, ...Array.from(totals, ([k,v]) => k + ': ' + v)].join('\n');
   button.hidden = false;
   button.onclick = async () => {
@@ -105,8 +105,11 @@ function edit(groups) {
   groups.forEach(addRule);
 }
 document.querySelector('#new').onclick = () => addRule({keys:[]});
+const grok = document.querySelector('#grok');
+const premium = document.querySelector('#premium');
 const words = document.querySelector('#words');
 document.querySelector('#reset').onclick = () => {
+  grok.checked = premium.checked = true;
   words.value = '';
   edit(defaults);
 };
@@ -129,17 +132,20 @@ form.onsubmit = async event => {
   }));
   try {
     const keywords = [...new Set(words.value.split(/[,，\n]/).map(s => s.trim()).filter(Boolean))];
-    await chrome.storage.local.set({groups, keywords});
+    const config = {groups, keywords, grok:grok.checked, premium:premium.checked};
+    await chrome.storage.local.set(config);
     document.querySelector('#menu').open = false;
-    statusLine.textContent = keywords.length || groups.some(g => g.keys.length) ? 'Rules saved' : 'All filters off';
-    await refresh({groups,keywords});
+    statusLine.textContent = config.grok || config.premium || keywords.length || groups.some(g => g.keys.length) ? 'Rules saved' : 'All filters off';
+    await refresh(config);
   } catch {
     statusLine.textContent = 'Could not save filters. Try again.';
   }
 };
 (async () => {
   [tab] = await chrome.tabs.query({active:true, currentWindow:true});
-  const config = settings(await chrome.storage.local.get(['groups','keywords']));
+  const config = settings(await chrome.storage.local.get(preferenceKeys));
+  grok.checked = config.grok;
+  premium.checked = config.premium;
   words.value = config.keywords.join('\n');
   edit(config.groups);
   await refresh(config);

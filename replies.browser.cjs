@@ -85,6 +85,18 @@ const assert = require('node:assert/strict');
     }
     await popup.click('#menu summary');
     if (process.env.REPORT) await popup.locator('#menu').screenshot({path: process.env.REPORT});
+    assert.equal(await popup.isChecked('#grok'), true);
+    assert.equal(await popup.isChecked('#premium'), true);
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend',
+      '<nav><a href="/i/grok">Grok</a><a href="/home">Home</a></nav><aside aria-label="Subscribe to Premium"><span>Subscribe to Premium</span><button>Subscribe</button></aside>'));
+    await page.locator('aside').waitFor({state:'hidden',timeout:3000});
+    await page.locator('nav a').first().waitFor({state:'hidden',timeout:3000});
+    assert.equal(await page.locator('nav a').last().isVisible(), true);
+    await popup.uncheck('#grok');
+    await popup.uncheck('#premium');
+    await apply(2);
+    await page.locator('aside').waitFor({state:'visible',timeout:3000});
+    await page.locator('nav a').first().waitFor({state:'visible',timeout:3000});
     await popup.uncheck('[value=chinese] >> nth=0');
     await apply(3);
     await popup.uncheck('[value=unfollowed] >> nth=0');
@@ -147,6 +159,20 @@ const assert = require('node:assert/strict');
       delete post.__reactFiber$fixture.return.memoizedProps.tweet.quoted_status;
       post.lastChild.remove();
     });
+    await outer.waitFor({state:'visible',timeout:3000});
+    await outer.evaluate(post => post.insertAdjacentHTML('beforeend','<button aria-label="Ask Grok">AI</button>'));
+    await outer.locator('button').waitFor({state:'hidden',timeout:3000});
+    assert.equal(await outer.isVisible(),true);
+    const body = outer.locator('[data-testid="tweetText"]');
+    for (const text of ['@grok explain', '请问Grok是什么', 'Subscribe to Premium']) {
+      await body.evaluate((el,text) => el.textContent = text, text);
+      await outer.waitFor({state:'hidden',timeout:3000});
+      await body.evaluate(el => el.textContent = '@grokker');
+      await outer.waitFor({state:'visible',timeout:3000});
+    }
+    await outer.evaluate(post => post.insertAdjacentHTML('beforeend','<div role="link"><div data-testid="tweetText">@GROK verify</div></div>'));
+    await outer.waitFor({state:'hidden',timeout:3000});
+    await worker.evaluate(() => chrome.storage.local.set({grok:false}));
     await outer.waitFor({state:'visible',timeout:3000});
   } finally {
     await context.close();

@@ -28,17 +28,21 @@ form section:last-child{margin-top:10px}
 small{text-align:right}
 </style>
 <header><strong>blue-killer</strong><button hidden>Copy summary</button></header>
-<p id="preview">Only posts with matching quotes are hidden.</p>
+<p id="preview">Page filters and matching quotes hide posts. Other matches stay visible.</p>
 <details id="history"><summary>Saved matches</summary>
 <p>Latest match per post on this device. Copy includes URLs, times and reasons.</p>
 <section><button id="copy">Copy history</button><button id="clear">Clear history</button></section>
 <div id="records"></div></details>
 <details id="menu"><summary>Filters</summary>
-<p>Each rule works independently. Check every condition a post must meet. Empty rules are ignored.</p>
 <form>
+<strong>Hide on X</strong>
+<label><input id="grok" type="checkbox">Grok mentions, @grok requests and tools</label>
+<label><input id="premium" type="checkbox">Subscribe to Premium prompts</label>
+<p>These hide matching posts, replies and page elements.</p>
 <label for="words"><strong>Keywords</strong></label>
 <p>Any word or phrase can match on its own.</p>
 <textarea id="words" rows="2" placeholder="One per line or separated by commas"></textarea>
+<p>Each rule requires all checked conditions. Empty rules are ignored.</p>
 <div id="groups"></div>
 <section><button type="button" id="new">+ Add rule</button>
 <button type="button" id="reset">Reset defaults</button>
