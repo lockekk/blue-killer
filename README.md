@@ -1,21 +1,17 @@
 # Quiet X Feed
 
-In Chrome, open `chrome://extensions`, enable Developer mode, choose Load unpacked and select this directory. Reload X. Disable the extension and reload to restore the feed.
+Open chrome://extensions, enable Developer mode and load this directory unpacked. After updating, reload the extension and refresh X tabs. Pin the extension for quick access.
 
-By default, hides posts labeled as ads independently of the author. Also hides posts when X reports Chinese (zh or zh-*), a blue check and an explicit false follow status. Missing follow information leaves ordinary posts visible. The rule applies across X, including replies and profiles.
+## Preview
 
-The extension reads X timeline responses in the tab. It sends no requests. Only filter preferences are saved in Chrome local storage. X can change its markup or omit fields, so some posts may remain visible. Follow changes may require a refresh.
+Posts and replies stay visible. The badge counts matches on the loaded page. Click the icon to review the reasons. A placement marker is only a possible ad. Copy summary omits URLs, post text and keyword values.
 
-Run `node --test filter.test.cjs` for simulated timeline checks.
+Open **Filters**. Each rule requires every checked condition. Any rule can match independently. Empty rules and unknown conditions never trigger a match on their own. Previous rules set to Any become separate rules. Keywords are independent, case-insensitive substrings of the loaded post text. Enter words or phrases separated by commas or newlines. Click Save to update open tabs. Reset defaults also clears keywords once saved.
 
-## Checking an opened thread
+## Saved matches
 
-Reload Quiet X Feed in chrome://extensions and refresh X after updating. Open the toolbar popup and select **Filters**. Each rule matches all checked conditions (AND) or any checked condition (OR). Any matching rule hides the post. Missing information never satisfies a condition. Empty rules are ignored. Remove all rules and apply to show everything.
+Outside incognito, matches with a post ID are saved in Chrome local storage with the URL, time and reasons, including matched keywords. Repeated matches update the entry for that post. Open Saved matches to view, copy or clear the history. Clearing leaves preferences intact. Revisiting a post can log it again. History stays on this device until cleared or uninstalled, subject to Chrome storage limits. Copies include potentially sensitive URLs and terms.
 
-To hide blue checks you do not follow in every language, clear Chinese in the first rule, keep All selected and click Apply. Keep the separate Ad rule to hide ads independently. Changes apply across open X tabs, including replies. Reset defaults takes effect when you click Apply.
+Detection uses the page and responses X already loaded. No extra network requests are made by the filter. X can omit data or change its markup.
 
-Run `node replies.browser.cjs` with playwright-core and its Chromium installed to load the unpacked extension against a simulated thread in an isolated browser.
-
-Pin Quiet X Feed from Chrome's Extensions menu. Its badge shows how many currently loaded posts are hidden. Click the icon on X for a summary. A zero means no matches, … means waiting for posts, and a blank badge may mean you need to refresh X. Counts stay in Chrome.
-
-The popup shows a snapshot of currently loaded posts. Expand the visible group to check individual decisions. Copy summary includes counts and reasons only. Select text manually to copy a preview. Previews are local and disappear when the popup closes. Reload the unpacked extension and refresh X after updating.
+Run `node --test filter.test.cjs` for simulated inputs. With playwright-core and its Chromium installed, run `node replies.browser.cjs` for a simulated thread and popup.

@@ -5,32 +5,41 @@ const conditions = {
   ad: ['Ad', 'No ad detected', 'Unknown ad status']
 };
 const defaults = [
-  {mode:'all', keys:['blue','unfollowed','chinese']},
-  {mode:'all', keys:['ad']}
+  {keys:['blue','unfollowed','chinese']},
+  {keys:['ad']}
 ];
 
-function evaluateRules(groups, facts) {
-  let match;
+// Preserve former "any" groups as independent rules.
+function settings(saved) {
+  const groups = (saved.groups ?? defaults).flatMap(group =>
+    group.mode === 'any' ? group.keys.map(key => ({keys:[key]})) : [{keys:group.keys}]);
+  return {groups, keywords:saved.keywords ?? []};
+}
+
+function evaluateRules(groups, facts, keywords = [], text = '') {
+  const reasons = [];
   const misses = new Set();
-  for (const [index, group] of groups.entries()) {
-    if (!group.keys.length) continue;
-    const hits = group.keys.filter(key => facts[key] === true);
-    if (group.mode === 'any' ? hits.length : hits.length === group.keys.length) {
-      const names = hits.map(key => key === 'ad' ?
-        ({promotion:'Promoted post', placement:'Ad placement', label:'Ad label'}[facts.source] || 'Ad') :
-        conditions[key][0]);
-      const result = {reason: hits.includes('ad') ? 'hide-ad' : 'hide-rule',
-        label: 'Rule ' + (index + 1) + ' · ' + names.join(' + ')};
-      if (hits.includes('ad')) return result;
-      match ??= result;
-    }
-    for (const key of group.keys) {
-      if (facts[key] !== true) misses.add(key);
+  let ad = false;
+  for (const [index, {keys}] of groups.entries()) {
+    if (!keys.length) continue;
+    if (keys.every(key => facts[key] === true)) {
+      const source = new Map([['promotion','Promoted post'],['placement','Ad placement (unconfirmed)'],['label','Ad label']]);
+      const names = keys.map(key => key === 'ad' ? source.get(facts.source) || 'Ad' : conditions[key][0]);
+      reasons.push('Rule ' + (index + 1) + ' · ' + names.join(' + '));
+      ad ||= keys.includes('ad');
+    } else {
+      for (const key of keys) if (facts[key] !== true) misses.add(key);
     }
   }
-  if (match) return match;
+  const content = text.toLowerCase();
+  for (const word of keywords) {
+    if (word && content.includes(word.toLowerCase())) reasons.push('Keyword “' + word + '”');
+  }
+  if (reasons.length) return {reason: ad ? 'match-ad' : 'match-rule', label: reasons.join(' / ')};
   const missing = [...misses].filter(key => facts[key] == null);
   const reason = missing.includes('unfollowed') ? 'keep-follow-unknown' :
     missing.length ? 'keep-data-unknown' : 'keep-unmatched';
-  return {reason, label: [...misses].map(key => conditions[key][facts[key] == null ? 2 : 1]).join(' · ') || 'Filters off'};
+  const notes = [...misses].map(key => conditions[key][facts[key] == null ? 2 : 1]);
+  if (keywords.length) notes.push('No keyword matched');
+  return {reason, label: notes.join(' · ') || 'Filters off'};
 }

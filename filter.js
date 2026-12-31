@@ -49,6 +49,7 @@
         const type = local.type ?? data?.type;
         const following = local.following ?? data?.following;
         const facts = JSON.stringify({
+          id: id ?? rendered?.id_str ?? rendered?.rest_id,
           blue: ['Business', 'Government'].includes(type) ? false : local.blue ?? data?.blue,
           unfollowed: typeof following === 'boolean' ? !following : undefined,
           chinese: lang ? /^zh(?:-|$)/i.test(lang) : undefined,

@@ -2,9 +2,9 @@ chrome.runtime.onMessage.addListener(({ total, ads, matches, missing, follow }, 
   const tabId = sender.tab.id;
   const title = total ? [
     'Quiet X Feed · ' + total + ' posts on this page',
-    'Hidden ads: ' + ads,
-    'Hidden by other rules: ' + matches,
-    'Kept because follow status is unknown: ' + follow,
+    'Ad rule matches: ' + ads,
+    'Other matches: ' + matches,
+    'Unmatched because follow status is unknown: ' + follow,
     'Other posts with missing data: ' + missing
   ].join('\n') : 'Quiet X Feed is active. Waiting for posts.';
   chrome.action.setTitle({ tabId, title });

@@ -14,7 +14,10 @@ article,details{border-top:1px solid var(--line);margin-top:12px;padding-top:12p
 small,a{color:var(--accent);font-size:13px}
 summary{cursor:pointer;font-weight:600}
 fieldset{border:0;margin:0;padding:0;min-width:0}
-fieldset+fieldset:before{content:"OR";display:block;text-align:center;color:var(--soft);font-weight:650;margin:6px}
+fieldset+fieldset{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical}
+#preview{background:color-mix(in srgb,var(--accent) 9%,Canvas);color:var(--accent);padding:9px;border-radius:8px;margin-top:12px}
+#records{max-height:265px;overflow:auto}
 .grid{display:grid;grid-template-columns:1fr 1fr;margin-top:6px}
 label{display:flex;align-items:center;gap:6px;min-height:32px}
 input{accent-color:var(--accent);width:16px;height:16px}
@@ -25,13 +28,21 @@ form section:last-child{margin-top:10px}
 small{text-align:right}
 </style>
 <header><strong>Quiet X Feed</strong><button hidden>Copy summary</button></header>
+<p id="preview"><b>Preview</b> · All posts stay visible</p>
+<details id="history"><summary>Saved matches</summary>
+<p>Latest match per post on this device. Copy includes URLs, times and reasons.</p>
+<section><button id="copy">Copy history</button><button id="clear">Clear history</button></section>
+<div id="records"></div></details>
 <details id="menu"><summary>Filters</summary>
-<p>Hide a post if any rule matches. Empty rules are off.</p>
+<p>Each rule works independently. Check every condition a post must meet. Empty rules are ignored.</p>
 <form>
+<label for="words"><strong>Keywords</strong></label>
+<p>Any word or phrase can match on its own.</p>
+<textarea id="words" rows="2" placeholder="One per line or separated by commas"></textarea>
 <div id="groups"></div>
 <section><button type="button" id="new">+ Add rule</button>
 <button type="button" id="reset">Reset defaults</button>
-<button type="submit">Apply</button></section>
+<button type="submit">Save</button></section>
 </form></details>
 <p role="status"></p>
 <main>Checking this tab…</main>

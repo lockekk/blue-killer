@@ -16,16 +16,17 @@ function render(posts) {
   }
   main.replaceChildren();
   const totals = new Map();
-  const hidden = [], visible = [];
+  const matched = [], visible = [];
   for (const post of posts) {
     const {label} = post;
-    totals.set(label, (totals.get(label) ?? 0) + 1);
-    (post.reason?.startsWith('hide-') ? hidden : visible).push(post);
+    const safe = label.replace(/Keyword “[\s\S]*/u, 'Keyword');
+    totals.set(safe, (totals.get(safe) ?? 0) + 1);
+    (post.reason?.startsWith('match-') ? matched : visible).push(post);
   }
-  const heading = add(main, 'h1', hidden.length + ' hidden of ' + posts.length + ' loaded');
-  const ads = hidden.filter(p => p.reason === 'hide-ad').length;
-  const matches = hidden.length - ads;
-  add(main, 'p', ads + (ads === 1 ? ' ad' : ' ads') + ' · ' + matches + (matches === 1 ? ' other match' : ' other matches'));
+  const heading = add(main, 'h1', matched.length + ' matched of ' + posts.length + ' loaded');
+  const ads = matched.filter(p => p.reason === 'match-ad').length;
+  const matches = matched.length - ads;
+  add(main, 'p', ads + (ads === 1 ? ' ad match' : ' ad matches') + ' · ' + matches + (matches === 1 ? ' other match' : ' other matches'));
   const summary = ['Quiet X Feed', heading.textContent, ...Array.from(totals, ([k,v]) => k + ': ' + v)].join('\n');
   button.hidden = false;
   button.onclick = async () => {
@@ -45,6 +46,7 @@ function render(posts) {
     add(line, 'strong', post.handle || 'Post ' + (posts.indexOf(post) + 1));
     add(line, 'small', post.label);
     add(item, 'p', post.text || 'No text preview available');
+    if (!post.id) add(item, 'p', 'Post URL unavailable');
     if (post.id) {
       const link = add(item, 'a', 'Open on X');
       link.href = 'https://x.com/i/status/' + post.id;
@@ -52,10 +54,10 @@ function render(posts) {
       link.rel = 'noopener noreferrer';
     }
   }
-  hidden.forEach(post => row(main, post));
+  matched.forEach(post => row(main, post));
   if (visible.length) {
     const details = add(main, 'details');
-    add(details, 'summary', 'Why ' + visible.length + ' stayed visible');
+    add(details, 'summary', 'Why ' + visible.length + ' didn’t match');
     visible.forEach(post => row(details, post));
   }
 }
@@ -68,17 +70,12 @@ function renumber() {
     const title = 'Rule ' + (i + 1);
     row.querySelector('strong').textContent = title;
     row.setAttribute('aria-label', title);
-    row.querySelector('select').setAttribute('aria-label', title + ' logic');
   });
 }
 function addRule(group) {
   const row = add(list, 'fieldset');
   const bar = add(row, 'section');
   add(bar, 'strong');
-  const select = add(bar, 'select');
-  add(select, 'option', 'All · AND').value = 'all';
-  add(select, 'option', 'Any · OR').value = 'any';
-  select.value = group.mode;
   const remove = add(bar, 'button', 'Remove');
   remove.type = 'button';
   remove.onclick = () => { row.remove(); renumber(); };
@@ -98,13 +95,19 @@ function edit(groups) {
   list.replaceChildren();
   groups.forEach(addRule);
 }
-document.querySelector('#new').onclick = () => addRule({mode:'all',keys:[]});
-document.querySelector('#reset').onclick = () => edit(defaults);
+document.querySelector('#new').onclick = () => addRule({keys:[]});
+const words = document.querySelector('#words');
+document.querySelector('#reset').onclick = () => {
+  words.value = '';
+  edit(defaults);
+};
 
 let tab;
-async function refresh(groups) {
+async function refresh(config) {
   try {
-    render(await chrome.tabs.sendMessage(tab.id, {type:'snapshot', groups}));
+    const {posts, saveError} = await chrome.tabs.sendMessage(tab.id, {type:'snapshot', config});
+    render(posts);
+    if (saveError) statusLine.textContent = 'Could not save matches. Copy history and free local storage.';
   } catch {
     button.hidden = true;
     main.textContent = 'Open X and refresh the tab, then try again.';
@@ -113,21 +116,75 @@ async function refresh(groups) {
 form.onsubmit = async event => {
   event.preventDefault();
   const groups = Array.from(list.children, row => ({
-    mode: row.querySelector('select').value,
     keys: Array.from(row.querySelectorAll(':checked[type=checkbox]'), box => box.value)
   }));
   try {
-    await chrome.storage.local.set({groups});
+    const keywords = [...new Set(words.value.split(/[,，\n]/).map(s => s.trim()).filter(Boolean))];
+    await chrome.storage.local.set({groups, keywords});
     document.querySelector('#menu').open = false;
-    statusLine.textContent = groups.some(g => g.keys.length) ? 'Filters applied' : 'All filters off';
-    await refresh(groups);
+    statusLine.textContent = keywords.length || groups.some(g => g.keys.length) ? 'Saved for preview' : 'All filters off';
+    await refresh({groups,keywords});
   } catch {
     statusLine.textContent = 'Could not save filters. Try again.';
   }
 };
 (async () => {
   [tab] = await chrome.tabs.query({active:true, currentWindow:true});
-  const {groups = defaults} = await chrome.storage.local.get('groups');
-  edit(groups);
-  await refresh(groups);
+  const config = settings(await chrome.storage.local.get(['groups','keywords']));
+  words.value = config.keywords.join('\n');
+  edit(config.groups);
+  await refresh(config);
 })();
+
+const historyPanel = document.querySelector('#history');
+const records = document.querySelector('#records');
+const copy = document.querySelector('#copy');
+const clear = document.querySelector('#clear');
+async function showHistory() {
+  const saved = await chrome.storage.local.get(null);
+  const keys = Object.keys(saved).filter(k => k.startsWith('match:'))
+    .sort((a,b) => saved[b].time - saved[a].time);
+  records.replaceChildren();
+  copy.disabled = clear.disabled = !keys.length;
+  copy.textContent = 'Copy history';
+  if (!keys.length) add(records, 'p', 'No saved matches yet.');
+  let offset = 0;
+  function more() {
+    for (const key of keys.slice(offset, offset + 40)) {
+      const {time,url,label} = saved[key];
+      const row = add(records, 'article');
+      add(row, 'small', new Date(time).toLocaleString());
+      add(row, 'p', label);
+      const link = add(row, 'a', url);
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    offset += 40;
+    if (offset < keys.length) {
+      const next = add(records, 'button', 'Show more');
+      next.onclick = () => { next.remove(); more(); };
+    }
+  }
+  more();
+  copy.onclick = async () => {
+    const data = keys.map(key => {
+      const {time,url,label} = saved[key];
+      return [new Date(time).toISOString(),url,label].join('\t');
+    }).join('\n');
+    try {
+      await navigator.clipboard.writeText(data);
+      copy.textContent = 'Copied';
+    } catch {
+      const field = add(records, 'textarea');
+      field.value = data;
+      field.select();
+    }
+  };
+  clear.onclick = async () => {
+    if (!confirm('Delete all saved matches from this device?')) return;
+    await chrome.storage.local.remove(keys);
+    await showHistory();
+  };
+}
+historyPanel.ontoggle = () => { if (historyPanel.open) showHistory(); };

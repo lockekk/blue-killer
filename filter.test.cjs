@@ -37,7 +37,7 @@ request.responseText = JSON.stringify(cases.map(([lang, blue, following], i) => 
 })));
 request.send();
 const decide = vm.runInNewContext(fs.readFileSync(__dirname+'/rules.js','utf8') +
-  '\n(facts, groups = defaults) => evaluateRules(groups, facts).reason.startsWith("hide-")');
+  '\n(facts, groups = defaults) => evaluateRules(settings({groups}).groups, facts).reason.startsWith("match-")');
 posts.forEach((post,i) => assert.equal(decide(JSON.parse(post.dataset.quietXFacts)), cases[i][3], 'case '+i));
 for (const mode of ['all','any']) {
   for (const blue of [true,false,undefined]) {
