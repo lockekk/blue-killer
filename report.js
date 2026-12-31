@@ -114,7 +114,7 @@ const premium = document.querySelector('#premium');
 const exceptions = document.querySelector('#exceptions');
 const words = document.querySelector('#words');
 document.querySelector('#reset').onclick = () => {
-  hideDirect.checked = false;
+  hideDirect.checked = true;
   grok.checked = premium.checked = true;
   words.value = exceptions.value = '';
   edit(defaults);
@@ -271,7 +271,7 @@ document.querySelector('#export').onclick = async () => {
 };
 
 function readBackup(data) {
-  const {format,language,groups,keywords,exceptions,grok,premium,hideDirect=false} = data;
+  const {format,language,groups,keywords,exceptions,grok,premium,hideDirect=true} = data;
   const listValid = list => Array.isArray(list) && list.every(s => typeof s === 'string' && s.trim() !== '');
   if (format !== 'blue-killer-1' || !['en','zh'].includes(language) ||
       !listValid(keywords) || !listValid(exceptions) ||

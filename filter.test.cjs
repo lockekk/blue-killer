@@ -74,3 +74,7 @@ assert.equal(pageMatch({grok:true}, 'I grok this. What about Grok?'), 'Grok ment
 for (const text of ['Can Grok summarize this?', 'Talk to Grok about it', 'According to Grok, yes', 'You Grok users']) {
   assert.equal(pageMatch({grok:true},text),'Grok mention');
 }
+const settings = vm.runInNewContext(fs.readFileSync(__dirname+'/rules.js','utf8') + '\nsettings');
+assert.equal(settings({}).hideDirect,true);
+assert.equal(settings({groups:[]}).hideDirect,true);
+assert.equal(settings({hideDirect:false}).hideDirect,false);

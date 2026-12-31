@@ -13,7 +13,7 @@ const defaults = [
 function settings(saved) {
   const groups = (saved.groups ?? defaults).flatMap(group =>
     group.mode === 'any' ? group.keys.map(key => ({keys:[key]})) : [{keys:group.keys}]);
-  return {groups, hideDirect:saved.hideDirect ?? false, exceptions:saved.exceptions ?? [], grok:saved.grok ?? true, premium:saved.premium ?? true, keywords:saved.keywords ?? []};
+  return {groups, hideDirect:saved.hideDirect ?? true, exceptions:saved.exceptions ?? [], grok:saved.grok ?? true, premium:saved.premium ?? true, keywords:saved.keywords ?? []};
 }
 
 function matchesEntry(entry, handle, text) {

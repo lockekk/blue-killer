@@ -30,7 +30,7 @@ No build step is required. To update, replace the files in the same folder, relo
 | --- | --- |
 | An author or term matches **Exceptions** in the post or quote | The whole post stays visible. Exceptions take priority. |
 | A listed @author writes the post or its quote | The whole post is hidden. |
-| A post or reply matches a rule or keyword directly | It stays visible for review unless you enable **Posts and replies matching rules or keywords** under **Hide on X**. |
+| A post or reply matches a rule or keyword directly | It is hidden by default. For preview only, turn off **Posts and replies matching rules or keywords** under **Hide on X**. |
 | A quoted post matches a rule or keyword | The entire post containing the quote is hidden. |
 | A post mentions Grok or calls @grok | The post is hidden. Grok tools and navigation are hidden separately. |
 | A Premium subscription prompt appears | The prompt is hidden, including posts containing “Subscribe to Premium”. |
@@ -51,7 +51,7 @@ X can omit data or change its page layout. An ad placement marker alone is incon
 
 ## Authors, exceptions and upgrades
 
-Under **Filters**, enter exact handles such as `@example` or text phrases, separated by commas or newlines. Handles match the author regardless of case. Mentioning an account does not count as being its author. A listed author is hidden directly, including when quoted. Plain keywords still use the review behavior above.
+Under **Filters**, enter exact handles such as `@example` or text phrases, separated by commas or newlines. Handles match the author regardless of case. Mentioning an account does not count as being its author. A listed author is hidden directly, including when quoted. Plain keywords follow the direct hiding setting.
 
 **Exceptions** take priority. If the author or text of a post or its quote matches an exception, the whole post stays visible and no new match is saved. Existing history remains available.
 
