@@ -25,13 +25,14 @@
     };
   }
 
-  function quoteOf(item) {
+  function quoteOf(item, depth = 0) {
+    if (depth >= 10) return;
     const result = item?.quoted_status_result?.result ?? item?.quoted_status ?? item?.quotedStatus;
     const quote = result?.tweet ?? result;
     const id = quote?.rest_id ?? quote?.id_str ?? item?.legacy?.quoted_status_id_str ?? item?.quoted_status_id_str;
     if (!quote && !id) return;
     return {
-      id, ...signals(quote ?? {}),
+      id, ...signals(quote ?? {}), quote: quoteOf(quote, depth + 1),
       text: quote?.note_tweet?.note_tweet_results?.result?.text ?? quote?.legacy?.full_text ??
         quote?.full_text ?? quote?.text,
       ad: Boolean(quote?.promotedMetadata || quote?.promoted_metadata)
@@ -47,6 +48,26 @@
       blue: ['Business', 'Government'].includes(type) ? false : local.blue ?? data?.blue,
       unfollowed: typeof following === 'boolean' ? !following : undefined,
       chinese: lang ? /^zh(?:-|$)/i.test(lang) : undefined
+    };
+  }
+
+  function quoteFacts(local, remote, seen = new Set(), depth = 0) {
+    if ((!local && !remote) || depth >= 10) return;
+    const id = local?.id ?? remote?.id;
+    if (id && seen.has(String(id))) return;
+    if (id) seen.add(String(id));
+    if (local?.id && remote?.id && String(local.id) !== String(remote.id)) remote = undefined;
+    const stored = records.get(String(id));
+    // Partial quote records must not erase known follow or badge fields.
+    const fallback = {...stored};
+    for (const [key, value] of Object.entries(remote ?? {})) {
+      if (value != null) fallback[key] = value;
+    }
+    return {
+      id, ...authorFacts(local ?? {}, fallback),
+      ad: Boolean(local?.ad || remote?.ad || stored?.ad),
+      text: local?.text ?? remote?.text,
+      quote: quoteFacts(local?.quote, fallback.quote, seen, depth + 1)
     };
   }
 
@@ -94,16 +115,7 @@
             !span.closest('[data-testid="tweetText"], [data-testid="User-Name"], [role="link"], a'));
         const rendered = renderedTweet(post, id);
         const data = records.get(id ?? String(rendered?.id_str ?? rendered?.rest_id));
-        const localQuote = quoteOf(rendered);
-        const remoteQuote = data?.quote;
-        const quoteId = localQuote?.id ?? remoteQuote?.id;
-        const stored = records.get(String(quoteId));
-        const quote = (localQuote || remoteQuote) && {
-          id: quoteId,
-          ...authorFacts(localQuote ?? {}, {...stored, ...remoteQuote}),
-          ad: Boolean(localQuote?.ad || remoteQuote?.ad || stored?.ad),
-          text: localQuote?.text ?? remoteQuote?.text
-        };
+        const quote = quoteFacts(quoteOf(rendered), data?.quote);
         const body = post.querySelector('[data-testid="tweetText"]');
         const facts = JSON.stringify({
           id: id ?? rendered?.id_str ?? rendered?.rest_id,

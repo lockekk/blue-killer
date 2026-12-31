@@ -78,16 +78,28 @@ function counts(posts) {
     let facts = {};
     try { facts = JSON.parse(post.dataset.quietXFacts || '{}') ?? {}; } catch {}
     const bodies = [...post.querySelectorAll('[data-testid="tweetText"]')];
-    const quotedBody = bodies.find(el => el.closest('[role="link"], [data-testid="quoteTweet"]')) ?? bodies[1];
-    const text = bodies.find(el => el !== quotedBody)?.textContent ?? '';
-    const quote = facts.quote ?? {};
     const names = [...post.querySelectorAll('[data-testid="User-Name"]')];
-    const quoteName = names.find(el => el.closest('[role="link"], [data-testid="quoteTweet"]')) ?? names[1];
-    const handle = authorHandle(names.find(el => el !== quoteName), facts.screenName);
-    const quoteHandle = authorHandle(quoteName, quote.screenName);
-    const quoteText = quotedBody?.textContent || quote.text || '';
+    const insideQuote = el => el.closest('[role="link"], [data-testid="quoteTweet"]');
+    const body = bodies[0] && !insideQuote(bodies[0]) ? bodies.shift() : null;
+    const name = names[0] && !insideQuote(names[0]) ? names.shift() : null;
+    const text = body?.textContent ?? '';
+    const handle = authorHandle(name, facts.screenName);
+    const quotes = [];
+    let nested = facts.quote;
+    for (let i = 0; i < 10 && (nested || bodies[i] || names[i]); i++) {
+      const node = bodies[i];
+      const quote = nested ?? {};
+      quotes.push({
+        facts: {...quote, chinese: quote.chinese ?? (node?.lang ? /^zh(?:-|$)/i.test(node.lang) : undefined)},
+        handle: authorHandle(names[i], quote.screenName),
+        text: quote.text || node?.textContent || '',
+        node
+      });
+      nested = quote.quote;
+    }
     if (config.exceptions.some(entry => matchesEntry(entry, handle, text) ||
-        matchesEntry(entry, quoteHandle, quoteText) || matchesEntry(entry, quoteHandle, quote.text || ''))) {
+        quotes.some(q => matchesEntry(entry, q.handle, q.text) ||
+          matchesEntry(entry, q.handle, q.node?.textContent || '')))) {
       post.removeAttribute('data-quiet-x-hidden');
       decisions.set(post, {reason:'keep-exception', label:'Exception', handle, id:facts.id,
         text:Array.from(text.trim()).slice(0,150).join('')});
@@ -97,32 +109,34 @@ function counts(posts) {
     decision.handle = handle;
     const listed = author => config.keywords.some(entry => entry.startsWith('@') &&
       matchesEntry(entry, author, '')) ? 'Listed author' : undefined;
-    const quoted = evaluateRules(config.groups, {
-      ...quote,
-      chinese: quote.chinese ?? (quotedBody?.lang ? /^zh(?:-|$)/i.test(quotedBody.lang) : undefined)
-    }, config.keywords, quoteText);
     const directHit = listed(handle) || pageMatch(config, text + ' ' +
       (handle?.toLowerCase() === '@grok' ? '@grok ' : '') +
       [...post.querySelectorAll('a[href="/grok" i]')].filter(a => !a.closest('[role="link"], [data-testid="quoteTweet"]')).map(() => '@grok').join(' '));
-    const quoteHit = listed(quoteHandle) || pageMatch(config, (quotedBody?.textContent || '') + ' ' + (quote.text || ''));
     if (directHit) {
       decision.label = directHit + (decision.reason.startsWith('match-') ? ' / ' + decision.label : '');
       decision.reason = 'match-rule';
     }
-    if (quoteHit) {
-      quoted.label = quoteHit + (quoted.reason.startsWith('match-') ? ' / ' + quoted.label : '');
-      quoted.reason = 'match-rule';
-    }
-    const hide = quoted.reason.startsWith('match-');
-    post.toggleAttribute('data-quiet-x-hidden', hide || Boolean(directHit));
-    if (hide) {
+    let hide = false;
+    const notes = [];
+    for (const [index, q] of quotes.entries()) {
+      const quoted = evaluateRules(config.groups, q.facts, config.keywords, q.text);
+      const hit = listed(q.handle) || pageMatch(config, q.text + ' ' + (q.handle || ''));
+      const depth = index ? ' · #' + (index + 1) : '';
+      if (!hit && !quoted.reason.startsWith('match-')) {
+        notes.push('Quoted post' + depth + ' · ' + quoted.label);
+        continue;
+      }
+      hide = true;
       const direct = decision.reason.startsWith('match-') ? ' / Post · ' + decision.label : '';
-      decision.label = 'Hidden · Quoted post · ' + quoted.label + direct;
-      decision.reason = quoted.reason;
-      const quoteId = quote.id ?? quotedBody?.closest('[role="link"], [data-testid="quoteTweet"]')
-        ?.querySelector('a[href*="/status/"]')?.pathname.match(/\/status\/(\d+)/)?.[1];
+      decision.label = 'Hidden · Quoted post' + depth + ' · ' + (hit || quoted.label) + direct;
+      decision.reason = hit ? 'match-rule' : quoted.reason;
+      const quoteId = q.facts.id ?? (q.node && insideQuote(q.node)
+        ?.querySelector('a[href*="/status/"]')?.pathname.match(/\/status\/(\d+)/)?.[1]);
       if (/^\d{1,25}$/.test(quoteId)) decision.quoteUrl = 'https://x.com/i/status/' + quoteId;
+      break;
     }
+    if (!hide && notes.length) decision.label += ' / ' + notes.join(' / ');
+    post.toggleAttribute('data-quiet-x-hidden', hide || Boolean(directHit));
     if (directHit && !hide) decision.label = 'Hidden · ' + decision.label;
     decision.hidden = hide || Boolean(directHit);
     const path = post.querySelector('[data-testid="User-Name"] time')?.closest('a')?.pathname ??

@@ -243,6 +243,31 @@ const assert = require('node:assert/strict');
     await outer.waitFor({state:'hidden',timeout:3000});
     await worker.evaluate(() => chrome.storage.local.set({exceptions:['quoted text']}));
     await outer.waitFor({state:'visible',timeout:3000});
+    // English outer post, followed quote, then an unfollowed blue-tagged author.
+    await worker.evaluate(() => chrome.storage.local.set({
+      groups:[{keys:['blue','unfollowed']},{keys:['ad']}],keywords:[],exceptions:[]
+    }));
+    await outer.evaluate(post => {
+      const tweet = post.__reactFiber$fixture.return.memoizedProps.tweet;
+      tweet.quoted_status = {id_str:'801',lang:'en',user:{is_blue_verified:true,following:true},
+        quoted_status:{id_str:'802',lang:'en',user:{is_blue_verified:true,following:false}}};
+      post.lastChild.firstChild.textContent = 'First quote';
+      post.lastChild.insertAdjacentHTML('beforeend','<div role="link"><div data-testid="tweetText">Second quote</div></div>');
+    });
+    await outer.waitFor({state:'hidden',timeout:3000});
+    await page.waitForTimeout(250);
+    const match = await worker.evaluate(async () => (await chrome.storage.local.get('match:6'))['match:6']);
+    assert.equal(match.quoteUrl, 'https://x.com/i/status/802');
+    assert.match(match.label, /#2 · Rule 1/);
+    await worker.evaluate(() => chrome.storage.local.set({exceptions:['second quote']}));
+    await outer.waitFor({state:'visible',timeout:3000});
+    await outer.evaluate(post => {
+      delete post.__reactFiber$fixture.return.memoizedProps.tweet.quoted_status.quoted_status.user.following;
+      post.lastChild.lastChild.firstChild.textContent = 'Unknown relationship';
+    });
+    await worker.evaluate(() => chrome.storage.local.set({exceptions:[]}));
+    await page.waitForTimeout(200);
+    assert.equal(await outer.isVisible(),true);
   } finally {
     await context.close();
   }
