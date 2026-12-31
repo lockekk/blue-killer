@@ -13,9 +13,10 @@ const cases = [
   ['en', false, false, false, 'Ad', true],
 ];
 const posts = cases.map(([, , , , label, body], i) => ({
-  querySelector: s => s === 'time' && {closest: () => ({pathname: '/person/status/'+i})},
+  querySelector: s => s === 'time' ? {closest: () => ({pathname: '/person/status/'+i})} : null,
   closest: () => null,
   querySelectorAll: () => label ? [{textContent: label, closest: () => body}] : [],
+  setAttribute() {},
   toggleAttribute(key, value) { this.hidden = value; }
 }));
 const xhr = class {
