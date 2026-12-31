@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
       body: '<button>Open replies</button><main></main>'
     }));
     await page.goto('https://x.com/home');
-    await page.evaluate(() => {
+    const setup = () => page.evaluate(() => {
       document.querySelector('button').onclick = () => {
         history.pushState({}, '', '/example/status/1');
         const main = document.querySelector('main');
@@ -35,6 +35,7 @@ const assert = require('node:assert/strict');
         }
       };
     });
+    await setup();
     await page.click('button');
     await page.waitForSelector('article:last-child[data-quiet-x-reason]', {timeout: 4000});
     const visible = () => page.locator('article:visible span').allTextContents();
@@ -49,7 +50,12 @@ const assert = require('node:assert/strict');
     });
     console.log(summary);
     assert.equal(summary[0], '2');
-    assert.match(summary[1], /follow status is unknown: 1/);
+    assert.match(summary[1], /2 saved matches/);
+    await page.reload();
+    await setup();
+    await page.click('button');
+    await page.waitForSelector('article:last-child[data-quiet-x-reason]');
+    assert.equal(await worker.evaluate(() => chrome.action.getBadgeText({})), '2');
     const popup = await context.newPage();
 
     // A separate test tab takes focus, so direct the popup query back to the fixture.
@@ -118,6 +124,30 @@ const assert = require('node:assert/strict');
       post.textContent = 'Now followed';
     });
     await page.waitForSelector('article:first-of-type:visible', {timeout: 3000});
+    const outer = page.locator('article').last();
+    await outer.evaluate(post => {
+      post.__reactFiber$fixture.return.memoizedProps.tweet.quoted_status = {
+        id_str:'900', lang:'zh', user:{is_blue_verified:true,following:false}
+      };
+      post.insertAdjacentHTML('beforeend','<div role="link"><div data-testid="tweetText">中文</div></div>');
+    });
+    await outer.waitFor({state:'hidden',timeout:3000});
+    await page.waitForTimeout(250);
+    const saved = await worker.evaluate(() => chrome.storage.local.get('match:6'));
+    assert.equal(saved['match:6'].quoteUrl, 'https://x.com/i/status/900');
+    assert.match(saved['match:6'].label, /Hidden · Quoted post/);
+    await outer.evaluate(post => {
+      post.__reactFiber$fixture.return.memoizedProps.tweet.quoted_status.user.following = true;
+      post.lastChild.firstChild.textContent = 'Changed';
+    });
+    await outer.waitFor({state:'visible',timeout:3000});
+    await worker.evaluate(() => chrome.storage.local.set({keywords:['changed']}));
+    await outer.waitFor({state:'hidden',timeout:3000});
+    await outer.evaluate(post => {
+      delete post.__reactFiber$fixture.return.memoizedProps.tweet.quoted_status;
+      post.lastChild.remove();
+    });
+    await outer.waitFor({state:'visible',timeout:3000});
   } finally {
     await context.close();
   }

@@ -1,12 +1,14 @@
-chrome.runtime.onMessage.addListener(({ total, ads, matches, missing, follow }, sender) => {
-  const tabId = sender.tab.id;
-  const title = total ? [
-    'Quiet X Feed · ' + total + ' posts on this page',
-    'Ad rule matches: ' + ads,
-    'Other matches: ' + matches,
-    'Unmatched because follow status is unknown: ' + follow,
-    'Other posts with missing data: ' + missing
-  ].join('\n') : 'Quiet X Feed is active. Waiting for posts.';
-  chrome.action.setTitle({ tabId, title });
-  chrome.action.setBadgeText({ tabId, text: total ? String(ads + matches) : '…' });
-});
+// A single global badge reflects the same distinct URLs as Saved matches.
+let revision = 0;
+async function updateTotal() {
+  const current = ++revision;
+  const keys = await chrome.storage.local.getKeys();
+  if (current !== revision) return;
+  const total = keys.filter(key => key.startsWith('match:')).length;
+  chrome.action.setBadgeText({text:String(total)});
+  chrome.action.setTitle({title:'blue-killer · ' + total + ' saved matches'});
+}
+chrome.storage.onChanged.addListener(updateTotal);
+chrome.runtime.onStartup.addListener(updateTotal);
+chrome.runtime.onInstalled.addListener(updateTotal);
+updateTotal();

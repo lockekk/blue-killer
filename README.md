@@ -1,10 +1,10 @@
-# Quiet X Feed
+# blue-killer
 
 Open chrome://extensions, enable Developer mode and load this directory unpacked. After updating, reload the extension and refresh X tabs. Pin the extension for quick access.
 
-## Preview
+## Reviewing matches
 
-Posts and replies stay visible. The badge counts matches on the loaded page. Click the icon to review the reasons. A placement marker is only a possible ad. Copy summary omits URLs, post text and keyword values.
+A matching quoted post hides the entire enclosing post or reply. Direct matches stay visible for review. Each post is evaluated separately. The badge counts unique saved post URLs across tabs and refreshes. Clearing saved matches resets the total. The popup also shows matches currently loaded. Click the icon to review the reasons. A placement marker is only a possible ad. Copy summary omits URLs, post text and keyword values.
 
 Open **Filters**. Each rule requires every checked condition. Any rule can match independently. Empty rules and unknown conditions never trigger a match on their own. Previous rules set to Any become separate rules. Keywords are independent, case-insensitive substrings of the loaded post text. Enter words or phrases separated by commas or newlines. Click Save to update open tabs. Reset defaults also clears keywords once saved.
 

@@ -7,6 +7,14 @@ function add(parent, tag, text = '') {
   return el;
 }
 
+function quoteLink(parent, url) {
+  const link = add(parent, 'a', 'Open quoted post');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  add(parent, 'br');
+}
+
 function render(posts) {
   button.hidden = true;
   button.textContent = 'Copy summary';
@@ -24,10 +32,10 @@ function render(posts) {
     (post.reason?.startsWith('match-') ? matched : visible).push(post);
   }
   const heading = add(main, 'h1', matched.length + ' matched of ' + posts.length + ' loaded');
-  const ads = matched.filter(p => p.reason === 'match-ad').length;
-  const matches = matched.length - ads;
-  add(main, 'p', ads + (ads === 1 ? ' ad match' : ' ad matches') + ' · ' + matches + (matches === 1 ? ' other match' : ' other matches'));
-  const summary = ['Quiet X Feed', heading.textContent, ...Array.from(totals, ([k,v]) => k + ': ' + v)].join('\n');
+  const hidden = matched.filter(p => p.hidden).length;
+  const matches = matched.length - hidden;
+  add(main, 'p', hidden + ' hidden due to quotes · ' + matches + ' preview only');
+  const summary = ['blue-killer', heading.textContent, ...Array.from(totals, ([k,v]) => k + ': ' + v)].join('\n');
   button.hidden = false;
   button.onclick = async () => {
     try {
@@ -46,6 +54,7 @@ function render(posts) {
     add(line, 'strong', post.handle || 'Post ' + (posts.indexOf(post) + 1));
     add(line, 'small', post.label);
     add(item, 'p', post.text || 'No text preview available');
+    if (post.quoteUrl) quoteLink(item, post.quoteUrl);
     if (!post.id) add(item, 'p', 'Post URL unavailable');
     if (post.id) {
       const link = add(item, 'a', 'Open on X');
@@ -122,7 +131,7 @@ form.onsubmit = async event => {
     const keywords = [...new Set(words.value.split(/[,，\n]/).map(s => s.trim()).filter(Boolean))];
     await chrome.storage.local.set({groups, keywords});
     document.querySelector('#menu').open = false;
-    statusLine.textContent = keywords.length || groups.some(g => g.keys.length) ? 'Saved for preview' : 'All filters off';
+    statusLine.textContent = keywords.length || groups.some(g => g.keys.length) ? 'Rules saved' : 'All filters off';
     await refresh({groups,keywords});
   } catch {
     statusLine.textContent = 'Could not save filters. Try again.';
@@ -151,10 +160,11 @@ async function showHistory() {
   let offset = 0;
   function more() {
     for (const key of keys.slice(offset, offset + 40)) {
-      const {time,url,label} = saved[key];
+      const {time,url,label,quoteUrl} = saved[key];
       const row = add(records, 'article');
       add(row, 'small', new Date(time).toLocaleString());
       add(row, 'p', label);
+      if (quoteUrl) quoteLink(row, quoteUrl);
       const link = add(row, 'a', url);
       link.href = url;
       link.target = '_blank';
@@ -169,8 +179,8 @@ async function showHistory() {
   more();
   copy.onclick = async () => {
     const data = keys.map(key => {
-      const {time,url,label} = saved[key];
-      return [new Date(time).toISOString(),url,label].join('\t');
+      const {time,url,label,quoteUrl} = saved[key];
+      return [new Date(time).toISOString(),url,label,quoteUrl ?? ""].join('\t');
     }).join('\n');
     try {
       await navigator.clipboard.writeText(data);
@@ -188,3 +198,10 @@ async function showHistory() {
   };
 }
 historyPanel.ontoggle = () => { if (historyPanel.open) showHistory(); };
+
+async function showTotal() {
+  const keys = await chrome.storage.local.getKeys();
+  historyPanel.querySelector('summary').textContent = 'Saved matches · ' + keys.filter(k => k.startsWith('match:')).length;
+}
+chrome.storage.onChanged.addListener(showTotal);
+showTotal();

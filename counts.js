@@ -12,46 +12,53 @@ const decisions = new WeakMap();
 function counts() {
   const posts = document.querySelectorAll('article[data-testid="tweet"]');
   const entries = {};
-  let ads = 0, matches = 0, missing = 0, follow = 0;
   for (const post of posts) {
     let facts = {};
     try { facts = JSON.parse(post.dataset.quietXFacts || '{}') ?? {}; } catch {}
-    const text = post.querySelector('[data-testid="tweetText"]')?.textContent ?? '';
+    const bodies = [...post.querySelectorAll('[data-testid="tweetText"]')];
+    const quotedBody = bodies.find(el => el.closest('[role="link"], [data-testid="quoteTweet"]')) ?? bodies[1];
+    const text = bodies.find(el => el !== quotedBody)?.textContent ?? '';
     const decision = evaluateRules(config.groups, facts, config.keywords, text);
+    const quote = facts.quote ?? {};
+    const quoted = evaluateRules(config.groups, {
+      ...quote,
+      chinese: quote.chinese ?? (quotedBody?.lang ? /^zh(?:-|$)/i.test(quotedBody.lang) : undefined)
+    }, config.keywords, quotedBody?.textContent || quote.text || '');
+    const hide = quoted.reason.startsWith('match-');
+    post.toggleAttribute('data-quiet-x-hidden', hide);
+    if (hide) {
+      const direct = decision.reason.startsWith('match-') ? ' / Post · ' + decision.label : '';
+      decision.label = 'Hidden · Quoted post · ' + quoted.label + direct;
+      decision.reason = quoted.reason;
+      const quoteId = quote.id ?? quotedBody?.closest('[role="link"], [data-testid="quoteTweet"]')
+        ?.querySelector('a[href*="/status/"]')?.pathname.match(/\/status\/(\d+)/)?.[1];
+      if (/^\d{1,25}$/.test(quoteId)) decision.quoteUrl = 'https://x.com/i/status/' + quoteId;
+    }
+    decision.hidden = hide;
     const path = post.querySelector('[data-testid="User-Name"] time')?.closest('a')?.pathname ??
       post.querySelector('time')?.closest('a')?.pathname;
     const id = path?.match(/\/status\/(\d+)/)?.[1] ?? String(facts.id ?? '');
     if (/^\d{1,25}$/.test(id)) decision.id = id;
     if (decision.id && decision.reason.startsWith('match-') && !chrome.extension.inIncognitoContext) {
       const key = 'match:' + id;
-      if (recorded.get(key) !== decision.label) {
-        recorded.set(key, decision.label);
-        entries[key] = {url:'https://x.com/i/status/' + id, label:decision.label, time:Date.now()};
+      if (recorded.get(key) !== decision.label + decision.quoteUrl) {
+        recorded.set(key, decision.label + decision.quoteUrl);
+        entries[key] = {url:'https://x.com/i/status/' + id, label:decision.label, quoteUrl:decision.quoteUrl, time:Date.now()};
         if (recorded.size > 5000) recorded.delete(recorded.keys().next().value);
       }
     }
+    decision.text = Array.from(text.trim()).slice(0,150).join('');
     decisions.set(post, decision);
     const {reason} = decision;
     if (post.dataset.quietXReason !== reason) post.dataset.quietXReason = reason;
-    if (reason === 'match-ad') ads++;
-    else if (reason === 'match-rule') matches++;
-    else if (reason === 'keep-follow-unknown') follow++;
-    else if (!reason || reason === 'keep-no-data' || reason.endsWith('-unknown')) missing++;
   }
   record(entries);
-  return { total: posts.length, ads, matches, missing, follow };
 }
 
-let last, timer;
+let timer;
 function update() {
   timer = null;
-  if (!config) return;
-  const report = counts();
-  const key = JSON.stringify(report);
-  if (last !== key && chrome.runtime.id) {
-    last = key;
-    chrome.runtime.sendMessage(report);
-  }
+  if (config) counts();
 }
 new MutationObserver(() => {
   timer ??= requestAnimationFrame(update);
@@ -63,11 +70,9 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   config = message.config;
   update();
   respond({saveError, posts:Array.from(document.querySelectorAll('article[data-testid="tweet"]'), post => {
-    const text = post.querySelector('[data-testid="tweetText"]')?.textContent ||
-      post.querySelector('img[alt]:not([alt=""])')?.alt || '';
     const handle = post.querySelector('[data-testid="User-Name"]')?.textContent.match(/@[\w]{1,15}/)?.[0];
     return {
-      handle, text: Array.from(text.trim()).slice(0, 150).join(''),
+      handle,
       ...decisions.get(post)
     };
   })});

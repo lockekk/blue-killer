@@ -1,6 +1,6 @@
 (() => {
   const records = new Map();
-  console.info('[Quiet X] active 0.2.1');
+  console.info('[blue-killer] active 0.2.1');
 
   // Opened replies can be rendered from X's in-memory cache without a new request.
   function renderedTweet(post, id) {
@@ -25,6 +25,30 @@
     };
   }
 
+  function quoteOf(item) {
+    const result = item?.quoted_status_result?.result ?? item?.quoted_status ?? item?.quotedStatus;
+    const quote = result?.tweet ?? result;
+    const id = quote?.rest_id ?? quote?.id_str ?? item?.legacy?.quoted_status_id_str ?? item?.quoted_status_id_str;
+    if (!quote && !id) return;
+    return {
+      id, ...signals(quote ?? {}),
+      text: quote?.note_tweet?.note_tweet_results?.result?.text ?? quote?.legacy?.full_text ??
+        quote?.full_text ?? quote?.text,
+      ad: Boolean(quote?.promotedMetadata || quote?.promoted_metadata)
+    };
+  }
+
+  function authorFacts(local, data, language) {
+    const lang = local.lang ?? data?.lang ?? language;
+    const type = local.type ?? data?.type;
+    const following = local.following ?? data?.following;
+    return {
+      blue: ['Business', 'Government'].includes(type) ? false : local.blue ?? data?.blue,
+      unfollowed: typeof following === 'boolean' ? !following : undefined,
+      chinese: lang ? /^zh(?:-|$)/i.test(lang) : undefined
+    };
+  }
+
   let pending = false;
 
   function schedule() {
@@ -44,15 +68,21 @@
             !span.closest('[data-testid="tweetText"], [data-testid="User-Name"], [role="link"], a'));
         const rendered = renderedTweet(post, id);
         const data = records.get(id ?? String(rendered?.id_str ?? rendered?.rest_id));
-        const local = signals(rendered ?? {});
-        const lang = local.lang ?? data?.lang ?? post.querySelector('[data-testid="tweetText"]')?.lang;
-        const type = local.type ?? data?.type;
-        const following = local.following ?? data?.following;
+        const localQuote = quoteOf(rendered);
+        const remoteQuote = data?.quote;
+        const quoteId = localQuote?.id ?? remoteQuote?.id;
+        const stored = records.get(String(quoteId));
+        const quote = (localQuote || remoteQuote) && {
+          id: quoteId,
+          ...authorFacts(localQuote ?? {}, {...stored, ...remoteQuote}),
+          ad: Boolean(localQuote?.ad || remoteQuote?.ad || stored?.ad),
+          text: localQuote?.text ?? remoteQuote?.text
+        };
+        const body = post.querySelector('[data-testid="tweetText"]');
         const facts = JSON.stringify({
           id: id ?? rendered?.id_str ?? rendered?.rest_id,
-          blue: ['Business', 'Government'].includes(type) ? false : local.blue ?? data?.blue,
-          unfollowed: typeof following === 'boolean' ? !following : undefined,
-          chinese: lang ? /^zh(?:-|$)/i.test(lang) : undefined,
+          quote,
+          ...authorFacts(signals(rendered ?? {}), data, body?.closest('[role="link"]') ? undefined : body?.lang),
           ad: Boolean(data?.ad || ad),
           source: data?.ad ? 'promotion' : placement ? 'placement' : ad ? 'label' : undefined
         });
@@ -69,7 +99,7 @@
     if (item?.rest_id) {
       const id = String(item.rest_id);
       const ad = Boolean(value.promotedMetadata || value.promoted_metadata || records.get(id)?.ad);
-      records.set(id, { ...signals(item), ad });
+      records.set(id, { ...signals(item), ad, quote: quoteOf(item) ?? records.get(id)?.quote });
       if (records.size > 10000) records.delete(records.keys().next().value);
       schedule();
     }

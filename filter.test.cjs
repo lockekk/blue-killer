@@ -49,3 +49,13 @@ for (const mode of ['all','any']) {
 }
 assert.equal(decide({ad:true}, []), false);
 assert.equal(decide({blue:true}, [{mode:'all',keys:[]}]), false);
+request.responseText = JSON.stringify({tweet_results:{result:{
+  rest_id:'5', legacy:{lang:'en'},
+  quoted_status_result:{result:{tweet:{rest_id:'99', legacy:{lang:'zh',full_text:'原文'},
+    core:{user_results:{result:{is_blue_verified:true,legacy:{following:false}}}}}}}
+}}});
+request.send();
+const outer = JSON.parse(posts[5].dataset.quietXFacts);
+assert.equal(decide(outer), false);
+assert.equal(decide(outer.quote), true);
+assert.equal(outer.quote.id, '99');
