@@ -29,10 +29,6 @@ small{text-align:right}
 <header><strong>blue-killer</strong><select id="language" aria-label="Language / 语言">
 <option value="en">English</option><option value="zh">简体中文</option>
 </select><button hidden>Copy summary</button></header>
-<details id="history"><summary>Saved matches</summary>
-<p>Latest match per post on this device. Copy includes URLs, times and reasons.</p>
-<section><button id="copy">Copy history</button><button id="clear">Clear history</button></section>
-<div id="records"></div></details>
 <details id="menu"><summary>Filters</summary>
 <form>
 <strong>Hide on X</strong>
@@ -56,6 +52,10 @@ small{text-align:right}
 </form></details>
 <p role="status"></p>
 <main>Checking this tab…</main>
+<details id="history"><summary>Saved matches</summary>
+<p>Latest match per post on this device. Copy includes URLs, times and reasons.</p>
+<section><button id="copy">Copy history</button><button id="clear">Clear history</button></section>
+<div id="records"></div></details>
 <script src="rules.js"></script>
 <script src="language.js"></script>
 <script src="report.js"></script>
