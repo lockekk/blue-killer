@@ -104,8 +104,9 @@
       dirty.clear();
       all = false;
       for (const post of posts) {
-        const href = post.querySelector('[data-testid="User-Name"] time')?.closest('a')?.pathname ??
-          post.querySelector('time')?.closest('a')?.pathname;
+        const time = [...post.querySelectorAll('time')].find(el =>
+          !el.closest('[role="link"], [data-testid="quoteTweet"]'));
+        const href = time?.closest('a')?.pathname;
         const id = href?.match(/\/status\/(\d+)/)?.[1];
         const placement = post.closest('[data-testid="placementTracking"]') ||
           post.querySelector('[data-testid="placementTracking"]');

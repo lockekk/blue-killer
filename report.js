@@ -37,7 +37,7 @@ function render(posts) {
   const heading = add(report, 'summary', language.value === 'zh' ? `已加载 ${posts.length} 条，匹配 ${matched.length} 条` : matched.length + ' matched of ' + posts.length + ' loaded');
   const hidden = matched.filter(p => p.hidden).length;
   const matches = matched.length - hidden;
-  add(report, 'p', language.value === 'zh' ? `已隐藏 ${hidden} 条 · 仅预览 ${matches} 条` : hidden + ' hidden · ' + matches + ' preview only');
+  add(report, 'p', language.value === 'zh' ? `已隐藏 ${hidden} 条 · 保持显示 ${matches} 条` : hidden + ' hidden · ' + matches + ' kept visible');
   const summary = ['blue-killer', heading.textContent, ...Array.from(totals, ([k,v]) => k + ': ' + v)].join('\n');
   button.hidden = false;
   button.onclick = async () => {

@@ -7,6 +7,7 @@ const historyBudget = 8 * 1024 * 1024;
 function staleContext(error) {
   if (chrome.runtime?.id && !error?.message?.includes('Extension context invalidated')) return false;
   observer.disconnect();
+  globalThis.navigation?.removeEventListener('currententrychange', routeChanged);
   if (timer != null) cancelAnimationFrame(timer);
   config = undefined;
   return true;
@@ -72,28 +73,42 @@ function authorHandle(name, screenName) {
 }
 
 const article = 'article[data-testid="tweet"]';
+function openedPostId() {
+  return globalThis.location?.pathname.match(/^\/(?:i\/web|[\w]+)\/status\/(\d+)(?:\/|$)/)?.[1];
+}
+let openedId = openedPostId();
 function counts(posts) {
   const entries = {};
   for (const post of posts) {
     let facts = {};
     try { facts = JSON.parse(post.dataset.quietXFacts || '{}') ?? {}; } catch {}
-    const bodies = [...post.querySelectorAll('[data-testid="tweetText"]')];
-    const names = [...post.querySelectorAll('[data-testid="User-Name"]')];
-    const insideQuote = el => el.closest('[role="link"], [data-testid="quoteTweet"]');
-    const body = bodies[0] && !insideQuote(bodies[0]) ? bodies.shift() : null;
-    const name = names[0] && !insideQuote(names[0]) ? names.shift() : null;
+    const quoteSelector = '[role="link"], [data-testid="quoteTweet"]';
+    const insideQuote = el => el.closest(quoteSelector);
+    const parts = [...post.querySelectorAll('[data-testid="tweetText"], [data-testid="User-Name"]')];
+    const body = parts.find(el => el.dataset.testid === 'tweetText' && !insideQuote(el));
+    const name = parts.find(el => el.dataset.testid === 'User-Name' && !insideQuote(el));
     const text = body?.textContent ?? '';
     const handle = authorHandle(name, facts.screenName);
+    // Preserve each quote's place even if it has a name and media but no text.
+    const cards = new Map();
+    for (const part of parts) {
+      const container = insideQuote(part);
+      if (!container) continue;
+      if (!cards.has(container)) cards.set(container, {container});
+      cards.get(container)[part.dataset.testid] = part;
+    }
+    const levels = [...cards.values()];
     const quotes = [];
     let nested = facts.quote;
-    for (let i = 0; i < 10 && (nested || bodies[i] || names[i]); i++) {
-      const node = bodies[i];
+    for (let i = 0; i < 10 && (nested || levels[i]); i++) {
+      const level = levels[i];
+      const node = level?.tweetText;
       const quote = nested ?? {};
       quotes.push({
         facts: {...quote, chinese: quote.chinese ?? (node?.lang ? /^zh(?:-|$)/i.test(node.lang) : undefined)},
-        handle: authorHandle(names[i], quote.screenName),
+        handle: authorHandle(level?.['User-Name'], quote.screenName),
         text: quote.text || node?.textContent || '',
-        node
+        node, container: level?.container
       });
       nested = quote.quote;
     }
@@ -128,22 +143,25 @@ function counts(posts) {
       }
       hide = true;
       const direct = decision.reason.startsWith('match-') ? ' / Post · ' + decision.label : '';
-      decision.label = 'Hidden · Quoted post' + depth + ' · ' + (hit || quoted.label) + direct;
+      decision.label = 'Quoted post' + depth + ' · ' + (hit || quoted.label) + direct;
       decision.reason = hit ? 'match-rule' : quoted.reason;
-      const quoteId = q.facts.id ?? (q.node && insideQuote(q.node)
-        ?.querySelector('a[href*="/status/"]')?.pathname.match(/\/status\/(\d+)/)?.[1]);
+      const quoteLink = q.container && [...q.container.querySelectorAll('a[href*="/status/"]')]
+        .find(link => insideQuote(link) === q.container);
+      const quoteId = q.facts.id ?? quoteLink?.pathname.match(/\/status\/(\d+)/)?.[1];
       if (/^\d{1,25}$/.test(quoteId)) decision.quoteUrl = 'https://x.com/i/status/' + quoteId;
       break;
     }
     if (!hide && notes.length) decision.label += ' / ' + notes.join(' / ');
-    decision.hidden = hide || Boolean(directHit) ||
-      (config.hideDirect && decision.reason.startsWith('match-'));
-    post.toggleAttribute('data-quiet-x-hidden', decision.hidden);
-    if (decision.hidden && !hide) decision.label = 'Hidden · ' + decision.label;
-    const path = post.querySelector('[data-testid="User-Name"] time')?.closest('a')?.pathname ??
-      post.querySelector('time')?.closest('a')?.pathname;
+    const time = [...post.querySelectorAll('time')].find(el => !insideQuote(el));
+    const path = time?.closest('a')?.pathname;
     const id = path?.match(/\/status\/(\d+)/)?.[1] ?? String(facts.id ?? '');
     if (/^\d{1,25}$/.test(id)) decision.id = id;
+    const opened = decision.id && decision.id === openedId;
+    decision.hidden = !opened && (hide || Boolean(directHit) ||
+      (config.hideDirect && decision.reason.startsWith('match-')));
+    post.toggleAttribute('data-quiet-x-hidden', decision.hidden);
+    if (decision.hidden) decision.label = 'Hidden · ' + decision.label;
+    if (opened && decision.reason.startsWith('match-')) decision.label = 'Opened post · ' + decision.label;
     if (decision.id && decision.reason.startsWith('match-') && !chrome.extension.inIncognitoContext) {
       const key = 'match:' + id;
       if (recorded.get(key) !== decision.label + decision.quoteUrl) {
@@ -178,7 +196,16 @@ function update(full = true) {
   dirty.clear();
   counts(posts);
 }
+// X reuses articles when navigating between the feed and a thread.
+function routeChanged() {
+  const next = openedPostId();
+  if (next === openedId) return;
+  openedId = next;
+  update();
+}
+globalThis.navigation?.addEventListener('currententrychange', routeChanged);
 const observer = new MutationObserver(mutations => {
+  routeChanged();
   for (const mutation of mutations) {
     const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
     if (!target || (mutation.type === 'characterData' && target.closest('time'))) continue;

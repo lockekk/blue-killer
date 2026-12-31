@@ -1,6 +1,6 @@
 const language = document.querySelector('#language');
 const zh = {
-  'Posts and replies matching rules or keywords':'隐藏匹配规则或关键词的推文和回复',
+  'Posts and replies matching rules or keywords':'匹配规则或关键词的推文和回复',
   'History paused. Copy and clear saved matches to resume.':'历史记录已暂停。请先复制并清空已保存的匹配记录以恢复保存。',
   'Copy summary':'复制摘要',
   'Saved matches':'已保存的匹配记录',
@@ -37,7 +37,7 @@ const zh = {
   'Promoted post':'推广推文', 'Ad placement (unconfirmed)':'广告位（未确认）',
   'Ad label':'广告标签', 'Keyword':'关键词', 'No keyword matched':'未匹配关键词',
   'Filters off':'过滤已关闭', 'Grok mention':'提及 Grok', 'Subscribe to Premium':'订阅 Premium',
-  'Hidden':'已隐藏', 'Quoted post':'被引用的推文', 'Chinese posts':'中文推',
+  'Opened post':'当前打开的推文', 'Hidden':'已隐藏', 'Quoted post':'被引用的推文', 'Chinese posts':'中文推',
   'Could not save language.':'无法保存语言设置。'
 };
 function t(key) {

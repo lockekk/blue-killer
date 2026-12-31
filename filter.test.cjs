@@ -15,7 +15,7 @@ const cases = [
 const posts = cases.map(([, , , , label, body], i) => ({
   querySelector: s => s === 'time' ? {closest: () => ({pathname: '/person/status/'+i})} : null,
   closest: () => null,
-  querySelectorAll: () => label ? [{textContent: label, closest: () => body}] : [],
+  querySelectorAll: s => s === 'time' ? [{closest: tag => tag === 'a' ? {pathname:'/person/status/'+i} : null}] : label ? [{textContent: label, closest: () => body}] : [],
   dataset: {},
   setAttribute() {},
   toggleAttribute(key, value) { this.hidden = value; }

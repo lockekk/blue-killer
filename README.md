@@ -13,6 +13,10 @@
 
 Set rules for blue tags, follow status, Chinese posts, ads and keywords. See why a post matched, open the original and review saved links later. The popup is available in **English** and **简体中文**.
 
+## Upgrade notes
+
+Direct hiding is now on by default for new installations and older settings or backups that lack this option. An explicitly saved off setting stays off. To preview direct rule and keyword matches, turn off **Posts and replies matching rules or keywords** and click **Save**.
+
 ## Install in Chrome
 
 Requires Chrome 130 or later.
@@ -25,6 +29,8 @@ Requires Chrome 130 or later.
 No build step is required. To update, replace the files in the same folder, reload the extension and refresh X.
 
 ## What gets hidden?
+
+**Opening a thread keeps the selected post visible.** Replies and other posts in the thread still follow your filters. This also applies to links from Saved matches. Returning to the feed restores normal filtering.
 
 | Match | What happens |
 | --- | --- |

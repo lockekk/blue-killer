@@ -60,6 +60,19 @@ const assert = require('node:assert/strict');
     await page.click('button');
     await page.waitForSelector('article:last-child[data-quiet-x-facts]');
     assert.equal(await worker.evaluate(() => chrome.action.getBadgeText({})), '2');
+    // Both posts match. Only the one opened by URL should remain visible.
+    const first = page.locator('article').first();
+    const promoted = page.locator('article').nth(3);
+    const navigate = path => page.evaluate(url => history.pushState({}, '', url), path);
+    await navigate('/i/status/2');
+    await first.waitFor({state:'visible',timeout:3000});
+    await promoted.waitFor({state:'hidden',timeout:3000});
+    await navigate('/example/status/5');
+    await first.waitFor({state:'hidden',timeout:3000});
+    await promoted.waitFor({state:'visible',timeout:3000});
+    await navigate('/home');
+    await promoted.waitFor({state:'hidden',timeout:3000});
+    await navigate('/example/status/1');
     const popup = await context.newPage();
 
     // A separate test tab takes focus, so direct the popup query back to the fixture.
@@ -287,6 +300,21 @@ const assert = require('node:assert/strict');
     await worker.evaluate(() => chrome.storage.local.set({exceptions:[]}));
     await page.waitForTimeout(200);
     assert.equal(await outer.isVisible(),true);
+    await worker.evaluate(() => chrome.storage.local.set({groups:[],keywords:['deep match'],exceptions:[]}));
+    await outer.evaluate(post => {
+      const tweet = post.__reactFiber$fixture.return.memoizedProps.tweet;
+      tweet.quoted_status = {id_str:'803',quoted_status:{id_str:'804'}};
+      post.lastChild.innerHTML = '<div data-testid="User-Name">@media</div><img alt="photo">' +
+        '<div role="link"><div data-testid="User-Name">@deep</div><div data-testid="tweetText">deep match</div></div>';
+    });
+    await outer.waitFor({state:'hidden',timeout:3000});
+    await page.waitForTimeout(200);
+    const entry = await worker.evaluate(async () => (await chrome.storage.local.get('match:6'))['match:6']);
+    assert.equal(entry.quoteUrl, 'https://x.com/i/status/804');
+    await navigate('/example/status/6');
+    await outer.waitFor({state:'visible',timeout:3000});
+    await navigate('/home');
+    await outer.waitFor({state:'hidden',timeout:3000});
   } finally {
     await context.close();
   }
