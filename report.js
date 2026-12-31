@@ -108,11 +108,13 @@ function edit(groups) {
   groups.forEach(addRule);
 }
 document.querySelector('#new').onclick = () => addRule({keys:[]});
+const hideDirect = document.querySelector('#hideDirect');
 const grok = document.querySelector('#grok');
 const premium = document.querySelector('#premium');
 const exceptions = document.querySelector('#exceptions');
 const words = document.querySelector('#words');
 document.querySelector('#reset').onclick = () => {
+  hideDirect.checked = false;
   grok.checked = premium.checked = true;
   words.value = exceptions.value = '';
   edit(defaults);
@@ -140,7 +142,7 @@ form.onsubmit = async event => {
   const groups = readGroups();
   try {
     const keywords = entries(words);
-    const config = {groups, keywords, exceptions:entries(exceptions), grok:grok.checked, premium:premium.checked};
+    const config = {groups, keywords, hideDirect:hideDirect.checked, exceptions:entries(exceptions), grok:grok.checked, premium:premium.checked};
     await saveSettings(config);
     document.querySelector('#menu').open = false;
     statusLine.textContent = config.grok || config.premium || keywords.length || groups.some(g => g.keys.length) ? t('Rules saved') : t('All filters off');
@@ -156,6 +158,7 @@ form.onsubmit = async event => {
   localizeUI();
   await showTotal();
   const config = settings(saved);
+  hideDirect.checked = config.hideDirect;
   grok.checked = config.grok;
   premium.checked = config.premium;
   exceptions.value = config.exceptions.join('\n');
@@ -268,16 +271,16 @@ document.querySelector('#export').onclick = async () => {
 };
 
 function readBackup(data) {
-  const {format,language,groups,keywords,exceptions,grok,premium} = data;
+  const {format,language,groups,keywords,exceptions,grok,premium,hideDirect=false} = data;
   const listValid = list => Array.isArray(list) && list.every(s => typeof s === 'string' && s.trim() !== '');
   if (format !== 'blue-killer-1' || !['en','zh'].includes(language) ||
       !listValid(keywords) || !listValid(exceptions) ||
-      typeof grok !== 'boolean' || typeof premium !== 'boolean' ||
+      typeof hideDirect !== 'boolean' || typeof grok !== 'boolean' || typeof premium !== 'boolean' ||
       !Array.isArray(groups) || !groups.every(g => Array.isArray(g.keys) &&
         g.keys.every(k => typeof k === 'string' && Object.hasOwn(conditions,k)))) {
     throw Error('Invalid settings');
   }
-  return {language,groups:groups.map(g => ({keys:g.keys})),keywords,exceptions,grok,premium};
+  return {language,groups:groups.map(g => ({keys:g.keys})),keywords,exceptions,grok,premium,hideDirect};
 }
 const backup = document.querySelector('#backup');
 document.querySelector('#import').onclick = () => backup.click();

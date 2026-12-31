@@ -30,7 +30,7 @@ No build step is required. To update, replace the files in the same folder, relo
 | --- | --- |
 | An author or term matches **Exceptions** in the post or quote | The whole post stays visible. Exceptions take priority. |
 | A listed @author writes the post or its quote | The whole post is hidden. |
-| A post or reply matches a rule or keyword directly | It stays visible for review. |
+| A post or reply matches a rule or keyword directly | It stays visible for review unless you enable **Posts and replies matching rules or keywords** under **Hide on X**. |
 | A quoted post matches a rule or keyword | The entire post containing the quote is hidden. |
 | A post mentions Grok or calls @grok | The post is hidden. Grok tools and navigation are hidden separately. |
 | A Premium subscription prompt appears | The prompt is hidden, including posts containing “Subscribe to Premium”. |

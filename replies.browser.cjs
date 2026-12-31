@@ -30,6 +30,12 @@ const assert = require('node:assert/strict');
             id_str: String(i+2), lang: i === 4 ? 'en' : 'zh',
             user: { is_blue_verified: true, following: [false,true,undefined,false,false][i] }
           } } } };
+          if (i === 0 || i === 4) {
+            const media = document.createElement('div');
+            media.dataset.testid = 'tweetPhoto';
+            media.append(document.createElement('img'));
+            post.append(media);
+          }
           main.append(post);
         }
       };
@@ -119,6 +125,14 @@ const assert = require('node:assert/strict');
     await page.locator('aside').waitFor({state:'visible',timeout:3000});
     await page.locator('nav a').first().waitFor({state:'visible',timeout:3000});
     await popup.uncheck('[value=chinese] >> nth=0');
+    await apply(3);
+    await popup.check('#hideDirect');
+    await popup.click('[type=submit]');
+    await page.locator('article').last().waitFor({state:'hidden',timeout:3000});
+    assert.deepEqual(await visible(), ['Followed Chinese blue tag','Unknown follow status']);
+    assert.equal(await page.locator('[data-testid="tweetPhoto"]:visible').count(),0);
+    await popup.click('#menu summary');
+    await popup.uncheck('#hideDirect');
     await apply(3);
     await popup.uncheck('[value=unfollowed] >> nth=0');
     await apply(5);

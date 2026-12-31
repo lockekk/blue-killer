@@ -1,5 +1,6 @@
 const language = document.querySelector('#language');
 const zh = {
+  'Posts and replies matching rules or keywords':'隐藏匹配规则或关键词的推文和回复',
   'History paused. Copy and clear saved matches to resume.':'历史记录已暂停。请先复制并清空已保存的匹配记录以恢复保存。',
   'Copy summary':'复制摘要',
   'Saved matches':'已保存的匹配记录',

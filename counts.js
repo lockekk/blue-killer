@@ -136,9 +136,10 @@ function counts(posts) {
       break;
     }
     if (!hide && notes.length) decision.label += ' / ' + notes.join(' / ');
-    post.toggleAttribute('data-quiet-x-hidden', hide || Boolean(directHit));
-    if (directHit && !hide) decision.label = 'Hidden · ' + decision.label;
-    decision.hidden = hide || Boolean(directHit);
+    decision.hidden = hide || Boolean(directHit) ||
+      (config.hideDirect && decision.reason.startsWith('match-'));
+    post.toggleAttribute('data-quiet-x-hidden', decision.hidden);
+    if (decision.hidden && !hide) decision.label = 'Hidden · ' + decision.label;
     const path = post.querySelector('[data-testid="User-Name"] time')?.closest('a')?.pathname ??
       post.querySelector('time')?.closest('a')?.pathname;
     const id = path?.match(/\/status\/(\d+)/)?.[1] ?? String(facts.id ?? '');
