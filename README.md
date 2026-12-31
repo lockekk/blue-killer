@@ -1,23 +1,72 @@
-# blue-killer
+<p align="center">
+  <img src="icons/128.png" width="96" height="96" alt="blue-killer ninja">
+</p>
 
-Open chrome://extensions, enable Developer mode and load this directory unpacked. After updating, reload the extension and refresh X tabs. Pin the extension for quick access.
+<h1 align="center">blue-killer</h1>
 
-## Reviewing matches
+<p align="center">A Chrome extension for reviewing posts and hiding distractions on X.</p>
 
-A matching quoted post hides the entire enclosing post or reply. Direct matches stay visible for review. Each post is evaluated separately. The badge counts unique saved post URLs across tabs and refreshes. Clearing saved matches resets the total. The popup also shows matches currently loaded. Click the icon to review the reasons. A placement marker is only a possible ad. Copy summary omits URLs, post text and keyword values.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0"></a>
+  <a href="https://ko-fi.com/lockekk"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?style=flat-square&logo=kofi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
+</p>
 
-Open **Filters**. Each rule requires every checked condition. Any rule can match independently. Empty rules and unknown conditions never trigger a match on their own. Previous rules set to Any become separate rules. Keywords are independent, case-insensitive substrings of the loaded post text. Enter words or phrases separated by commas or newlines. Click Save to update open tabs. Reset defaults also clears keywords once saved.
+Set rules for blue tags, follow status, Chinese posts, ads and keywords. See why a post matched, open the original and review saved links later. The popup is available in **English** and **简体中文**.
 
-## Saved matches
+## Install in Chrome
 
-Outside incognito, matches with a post ID are saved in Chrome local storage with the URL, time and reasons, including matched keywords. Repeated matches update the entry for that post. Open Saved matches to view, copy or clear the history. Clearing leaves preferences intact. Revisiting a post can log it again. History stays on this device until cleared or uninstalled, subject to Chrome storage limits. Copies include potentially sensitive URLs and terms.
+1. Download the repository using **Code → Download ZIP** and unzip it, or clone it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the folder containing `manifest.json`.
+4. Refresh any open X tabs. Pin **blue-killer** from Chrome’s Extensions menu.
 
-Detection uses the page and responses X already loaded. No extra network requests are made by the filter. X can omit data or change its markup.
+No build step is required. To update, replace the files in the same folder, reload the extension and refresh X.
 
-Run `node --test filter.test.cjs` for simulated inputs. With playwright-core and its Chromium installed, run `node replies.browser.cjs` for a simulated thread and popup.
+## What gets hidden?
 
-## Hide on X
+| Match | What happens |
+| --- | --- |
+| A post or reply matches a rule or keyword directly | It stays visible for review. |
+| A quoted post matches a rule or keyword | The entire post containing the quote is hidden. |
+| A post mentions Grok or calls @grok | The post is hidden. Grok tools and navigation are hidden separately. |
+| A Premium subscription prompt appears | The prompt is hidden, including posts containing “Subscribe to Premium”. |
 
-Filters includes two independent options, enabled by default for new and existing users. The Grok option hides posts, replies and quotes mentioning Grok or calling @grok, plus Grok navigation and tools. The Premium option hides subscription prompts and posts containing “Subscribe to Premium”. Both take effect immediately on Save. A tool button alone does not hide the post. Page controls do not count toward saved matches.
+The Grok and Premium options are on by default. Turn either off under **Filters → Hide on X**. A Grok button alone won’t hide an ordinary post.
 
-Choose English (default) or 简体中文 in the popup header. The language is saved on this device independently of filter edits.
+## Set your rules
+
+Open **Filters**, choose the conditions and click **Save**. Changes apply to open X tabs.
+
+- **Within a rule**, every checked condition must match. An empty rule does nothing.
+- **Across rules**, any one rule can match. By default, the first rule looks for Chinese posts from blue-tagged authors you don’t follow. The second looks for ads.
+- **Keywords** match independently. Enter words or phrases separated by commas or newlines. Matching ignores case and includes partial words.
+
+To review blue-tagged authors you don’t follow in any language, clear **Chinese posts** in the first rule. An unknown follow status won’t satisfy **I don’t follow**.
+
+X can omit data or change its page layout. An ad placement marker alone is inconclusive, so the report labels it as unconfirmed.
+
+## Review matches and privacy
+
+The badge counts unique saved post URLs across tabs and refreshes. The popup also shows how many currently loaded posts matched. **Saved matches** lets you open posts and quotes, copy history or clear it. Clearing history resets the badge and keeps your preferences.
+
+The extension reads content X already loaded on `x.com` and `twitter.com`. It makes no additional requests to analyze posts. Chrome stores preferences and match history locally. Outside incognito, each matched post with an available ID gets one entry containing its URL, latest match time, reasons and any available matching quote link.
+
+**Copy summary** omits URLs, post text and keyword values. **Copy history** includes URLs and matched keywords, so review it before sharing.
+
+## Development
+
+Run `node --test filter.test.cjs` for rule and response tests. To exercise the unpacked extension against a simulated thread in Chromium, run the following from the repository root.
+
+```sh
+npm install --no-save --package-lock=false playwright-core
+npx playwright-core install chromium
+node replies.browser.cjs
+```
+
+## Support
+
+If blue-killer makes your feed easier to read, [buy me a coffee on Ko-fi](https://ko-fi.com/lockekk).
+
+## License
+
+[GNU General Public License v3.0](LICENSE)
