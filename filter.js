@@ -1,6 +1,5 @@
 (() => {
   const records = new Map();
-  const reasons = new WeakMap();
   console.info('[Quiet X] active 0.2.1');
 
   // Opened replies can be rendered from X's in-memory cache without a new request.
@@ -26,21 +25,6 @@
     };
   }
 
-  function decide(ad, data, rendered, post) {
-    if (ad || data?.ad) return 'hide-ad';
-    if (!data && !rendered) return 'keep-no-data';
-    const local = signals(rendered ?? {});
-    const lang = local.lang ?? data?.lang ?? post.querySelector('[data-testid="tweetText"]')?.lang;
-    if (!lang) return 'keep-language-unknown';
-    if (!/^zh(?:-|$)/i.test(lang)) return 'keep-other-language';
-    const type = local.type ?? data?.type;
-    if (['Business', 'Government'].includes(type)) return 'keep-organization';
-    const blue = local.blue ?? data?.blue;
-    if (blue !== true) return blue === false ? 'keep-no-blue' : 'keep-blue-unknown';
-    const following = local.following ?? data?.following;
-    if (following === true) return 'keep-followed';
-    return following === false ? 'hide-blue-zh-unfollowed' : 'keep-follow-unknown';
-  }
   let pending = false;
 
   function schedule() {
@@ -60,16 +44,18 @@
             !span.closest('[data-testid="tweetText"], [data-testid="User-Name"], [role="link"], a'));
         const rendered = renderedTweet(post, id);
         const data = records.get(id ?? String(rendered?.id_str ?? rendered?.rest_id));
-        const reason = decide(ad, data, rendered, post);
-        if (reason === 'hide-ad') {
-          post.dataset.quietXAd = data?.ad ? 'promotion' : placement ? 'placement' : 'label';
-        }
-        post.toggleAttribute('data-quiet-x-hidden', reason.startsWith('hide-'));
-        if (reasons.get(post) !== reason) {
-          reasons.set(post, reason);
-          post.setAttribute('data-quiet-x-reason', reason);
-          console.info('[Quiet X]', reason, rendered ? 'page' : data ? 'network' : 'markup');
-        }
+        const local = signals(rendered ?? {});
+        const lang = local.lang ?? data?.lang ?? post.querySelector('[data-testid="tweetText"]')?.lang;
+        const type = local.type ?? data?.type;
+        const following = local.following ?? data?.following;
+        const facts = JSON.stringify({
+          blue: ['Business', 'Government'].includes(type) ? false : local.blue ?? data?.blue,
+          unfollowed: typeof following === 'boolean' ? !following : undefined,
+          chinese: lang ? /^zh(?:-|$)/i.test(lang) : undefined,
+          ad: Boolean(data?.ad || ad),
+          source: data?.ad ? 'promotion' : placement ? 'placement' : ad ? 'label' : undefined
+        });
+        if (post.dataset.quietXFacts !== facts) post.dataset.quietXFacts = facts;
       }
     });
   }

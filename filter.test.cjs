@@ -36,4 +36,16 @@ request.responseText = JSON.stringify(cases.map(([lang, blue, following], i) => 
   }}
 })));
 request.send();
-posts.forEach((post,i) => assert.equal(post.hidden, cases[i][3], 'case '+i));
+const decide = vm.runInNewContext(fs.readFileSync(__dirname+'/rules.js','utf8') +
+  '\n(facts, groups = defaults) => evaluateRules(groups, facts).reason.startsWith("hide-")');
+posts.forEach((post,i) => assert.equal(decide(JSON.parse(post.dataset.quietXFacts)), cases[i][3], 'case '+i));
+for (const mode of ['all','any']) {
+  for (const blue of [true,false,undefined]) {
+    for (const chinese of [true,false,undefined]) {
+      const expected = mode === 'all' ? blue && chinese : blue || chinese;
+      assert.equal(decide({blue,chinese}, [{mode,keys:['blue','chinese']}]), Boolean(expected));
+    }
+  }
+}
+assert.equal(decide({ad:true}, []), false);
+assert.equal(decide({blue:true}, [{mode:'all',keys:[]}]), false);

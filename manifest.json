@@ -23,10 +23,12 @@
         "https://twitter.com/*"
       ],
       "js": [
+        "rules.js",
         "counts.js"
       ]
     }
   ],
+  "permissions": ["storage"],
   "action": {
     "default_popup": "report.html",
     "default_title": "Quiet X Feed — open or refresh X to start"

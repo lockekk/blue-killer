@@ -13,8 +13,28 @@ p{margin:4px 0;color:var(--soft)}
 article,details{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 small,a{color:var(--accent);font-size:13px}
 summary{cursor:pointer;font-weight:600}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset+fieldset:before{content:"OR";display:block;text-align:center;color:var(--soft);font-weight:650;margin:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;margin-top:6px}
+label{display:flex;align-items:center;gap:6px;min-height:32px}
+input{accent-color:var(--accent);width:16px;height:16px}
+select{padding:5px;border-radius:6px;font:inherit}
+form{padding-top:10px}
+form button:not([type=submit]){background:transparent;color:var(--accent);padding:7px 4px}
+form section:last-child{margin-top:10px}
+small{text-align:right}
 </style>
 <header><strong>Quiet X Feed</strong><button hidden>Copy summary</button></header>
+<details id="menu"><summary>Filters</summary>
+<p>Hide a post if any rule matches. Empty rules are off.</p>
+<form>
+<div id="groups"></div>
+<section><button type="button" id="new">+ Add rule</button>
+<button type="button" id="reset">Reset defaults</button>
+<button type="submit">Apply</button></section>
+</form></details>
+<p role="status"></p>
 <main>Checking this tab…</main>
+<script src="rules.js"></script>
 <script src="report.js"></script>
 </html>

@@ -62,15 +62,38 @@ const assert = require('node:assert/strict');
     assert.match(await popup.locator('main').innerText(), /今天的新闻/);
     assert.match(await popup.locator('main').innerText(), /Ad label/);
     if (process.env.REPORT) await popup.locator('body').screenshot({path: process.env.REPORT});
-    await popup.click('summary');
-    assert.match(await popup.locator('details').innerText(), /Language not marked Chinese/);
+    await popup.click('main summary');
+    assert.match(await popup.locator('main details').innerText(), /Language not marked Chinese/);
     await popup.evaluate(() => {
       Object.defineProperty(navigator.clipboard, 'writeText', {value: async text => {window.copied = text;}});
     });
-    await popup.click('button');
+    await popup.click('header button');
     const copied = await popup.evaluate(() => window.copied);
     assert.match(copied, /Ad label: 1/);
     assert.doesNotMatch(copied, /@example|今天/);
+    async function apply(expected) {
+      await popup.click('[type=submit]');
+      await popup.locator('h1').filter({hasText:expected + ' hidden'}).waitFor({timeout:3000});
+      assert.equal((await visible()).length, 5 - expected);
+      await popup.click('#menu summary');
+    }
+    await popup.click('#menu summary');
+    if (process.env.REPORT) await popup.locator('#menu').screenshot({path: process.env.REPORT});
+    await popup.uncheck('[value=chinese] >> nth=0');
+    await apply(3);
+    await popup.locator('select').first().selectOption('any');
+    await apply(5);
+    await popup.locator('fieldset button').first().click();
+    await apply(1);
+    await popup.locator('fieldset button').first().click();
+    await apply(0);
+    await popup.click('#new');
+    await popup.check('[value=chinese]');
+    await apply(4);
+    const stored = await worker.evaluate(async () => (await chrome.storage.local.get('groups')).groups);
+    assert.deepEqual(stored, [{mode:'all',keys:['chinese']}]);
+    await popup.click('#reset');
+    await apply(2);
     await popup.close();
     if (process.env.ARTIFACT) await page.screenshot({path: process.env.ARTIFACT});
     await page.evaluate(() => {
