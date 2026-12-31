@@ -10,6 +10,8 @@ Run `node --test filter.test.cjs` for simulated timeline checks.
 
 ## Checking an opened thread
 
-Reload Quiet X Feed in chrome://extensions and refresh the X tab. In DevTools Console enable Info and filter for `[Quiet X]`. Look for `active 0.2.0` on refresh. Open a post and expand replies. Each new or changed decision shows a reason and source. `page` means in-memory tweet data was available, `network` means a matching response was found, and `markup` means neither matched. Inspect any article's `data-quiet-x-reason` in Elements for its current decision. Logs contain no handles, IDs or post text.
+Reload Quiet X Feed in chrome://extensions and refresh the X tab. In DevTools Console enable Info and filter for `[Quiet X]`. Look for `active 0.2.1` on refresh. Open a post and expand replies. Each new or changed decision shows a reason and source. `page` means in-memory tweet data was available, `network` means a matching response was found, and `markup` means neither matched. Inspect any article's `data-quiet-x-reason` in Elements for its current decision. Logs contain no handles, IDs or post text.
 
 Run `node replies.browser.cjs` with playwright-core and its Chromium installed to load the unpacked extension against a simulated thread in an isolated browser.
+
+Pin Quiet X Feed from Chrome's Extensions menu. Its badge shows how many currently loaded posts are hidden. Click the icon on X for a summary. A zero means no matches, … means waiting for posts, and ? means open X and refresh the tab. Counts stay in Chrome.

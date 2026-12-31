@@ -37,6 +37,16 @@ const assert = require('node:assert/strict');
     const visible = () => page.locator('article:visible').allTextContents();
     console.log('Visible', await visible());
     assert.deepEqual(await visible(), ['Followed Chinese blue check','Unknown follow status','English reply']);
+    const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
+    await page.waitForTimeout(800);
+    const summary = await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
+      const tabId = tab.id;
+      return [await chrome.action.getBadgeText({tabId}), await chrome.action.getTitle({tabId})];
+    });
+    console.log(summary);
+    assert.equal(summary[0], '2');
+    assert.match(summary[1], /follow status is unknown: 1/);
     if (process.env.ARTIFACT) await page.screenshot({path: process.env.ARTIFACT});
     await page.evaluate(() => {
       const post = document.querySelector('article');

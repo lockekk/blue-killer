@@ -1,7 +1,7 @@
 (() => {
   const records = new Map();
   const reasons = new WeakMap();
-  console.info('[Quiet X] active 0.2.0');
+  console.info('[Quiet X] active 0.2.1');
 
   // Opened replies can be rendered from X's in-memory cache without a new request.
   function renderedTweet(post, id) {
