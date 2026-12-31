@@ -22,7 +22,10 @@ function render(posts) {
     main.textContent = t('No posts loaded yet. Open a timeline or thread and check again.');
     return;
   }
+  const wasOpen = main.querySelector('details')?.open ?? false;
   main.replaceChildren();
+  const report = add(main, 'details');
+  report.open = wasOpen;
   const totals = new Map();
   const matched = [], visible = [];
   for (const post of posts) {
@@ -31,10 +34,10 @@ function render(posts) {
     totals.set(reasonText(safe), (totals.get(reasonText(safe)) ?? 0) + 1);
     (post.reason?.startsWith('match-') ? matched : visible).push(post);
   }
-  const heading = add(main, 'h1', language.value === 'zh' ? `已加载 ${posts.length} 条，匹配 ${matched.length} 条` : matched.length + ' matched of ' + posts.length + ' loaded');
+  const heading = add(report, 'summary', language.value === 'zh' ? `已加载 ${posts.length} 条，匹配 ${matched.length} 条` : matched.length + ' matched of ' + posts.length + ' loaded');
   const hidden = matched.filter(p => p.hidden).length;
   const matches = matched.length - hidden;
-  add(main, 'p', language.value === 'zh' ? `已隐藏 ${hidden} 条 · 仅预览 ${matches} 条` : hidden + ' hidden · ' + matches + ' preview only');
+  add(report, 'p', language.value === 'zh' ? `已隐藏 ${hidden} 条 · 仅预览 ${matches} 条` : hidden + ' hidden · ' + matches + ' preview only');
   const summary = ['blue-killer', heading.textContent, ...Array.from(totals, ([k,v]) => k + ': ' + v)].join('\n');
   button.hidden = false;
   button.onclick = async () => {
@@ -63,9 +66,9 @@ function render(posts) {
       link.rel = 'noopener noreferrer';
     }
   }
-  matched.forEach(post => row(main, post));
+  matched.forEach(post => row(report, post));
   if (visible.length) {
-    const details = add(main, 'details');
+    const details = add(report, 'details');
     add(details, 'summary', language.value === 'zh' ? `查看 ${visible.length} 条未匹配的原因` : 'Why ' + visible.length + ' didn’t match');
     visible.forEach(post => row(details, post));
   }
@@ -121,7 +124,7 @@ async function refresh(config) {
     const {posts, saveError, historyFull} = await chrome.tabs.sendMessage(tab.id, {type:'snapshot', config});
     render(posts);
     if (historyFull) statusLine.textContent = t('History paused. Copy and clear saved matches to resume.');
-    if (saveError) statusLine.textContent = t('Could not save matches. Copy history and free local storage.');
+    else if (saveError) statusLine.textContent = t('Could not save matches. Copy history and free local storage.');
   } catch {
     button.hidden = true;
     main.textContent = t('Open X and refresh the tab, then try again.');

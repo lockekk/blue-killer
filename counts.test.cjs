@@ -4,15 +4,15 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 
 function fixture(local) {
-  let stopped = false;
+  let stopped = false, changed;
   const runtime = {id:'fixture', onMessage:{addListener(){}}};
   const context = vm.createContext({
-    TextEncoder, chrome:{runtime,storage:{local:{get:async()=>({}), getBytesInUse:async()=>0, ...local},onChanged:{addListener(){}}}},
+    TextEncoder, chrome:{runtime,storage:{local:{get:async()=>({}), getBytesInUse:async()=>0, ...local},onChanged:{addListener(fn){changed=fn;}}}},
     MutationObserver:class { observe(){} disconnect(){stopped=true;} },
     document:{querySelectorAll:()=>[]}, preferenceKeys:[], settings:s=>s
   });
   vm.runInContext(fs.readFileSync(__dirname+'/counts.js','utf8'),context);
-  return {runtime, stopped:()=>stopped, run:code=>vm.runInContext(code,context)};
+  return {runtime, changed, stopped:()=>stopped, run:code=>vm.runInContext(code,context)};
 }
 
 test('a stale tab stops processing mutations', async () => {
@@ -44,4 +44,15 @@ test('history pauses before using the space reserved for settings', async () => 
   await f.run('record({post:1})');
   assert.equal(writes,0);
   assert.equal(f.run('historyFull'),true);
+});
+
+test('history deletion invalidates matching entries in normal and paused tabs', () => {
+  for (const paused of [false,true]) {
+    const f = fixture({});
+    f.run(`historyFull = ${paused}; recorded.set('match:1','a'); recorded.set('match:2','b')`);
+    f.changed({'match:1':{oldValue:{}}}, 'local');
+    assert.equal(f.run("recorded.has('match:1')"), false);
+    assert.equal(f.run("recorded.has('match:2')"), !paused);
+    assert.equal(f.run('historyFull'), false);
+  }
 });

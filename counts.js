@@ -196,11 +196,15 @@ async function load() {
   update();
 }
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && historyFull && Object.keys(changes).some(key =>
-    key.startsWith('match:') && changes[key].newValue === undefined)) {
+  if (area !== 'local') return;
+  for (const key of Object.keys(changes)) {
+    if (!key.startsWith('match:') || changes[key].newValue !== undefined) continue;
+    // Paused tabs also cached matches that never made it to disk.
+    if (historyFull) recorded.clear();
+    else recorded.delete(key);
     historyFull = false;
-    recorded.clear();
+    saveError = false;
   }
-  if (area === 'local' && preferenceKeys.some(key => changes[key])) load();
+  if (preferenceKeys.some(key => changes[key])) load();
 });
 load();

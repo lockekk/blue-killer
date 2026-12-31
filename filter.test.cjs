@@ -71,3 +71,6 @@ const pageMatch = vm.runInNewContext(fs.readFileSync(__dirname+'/rules.js','utf8
 assert.equal(pageMatch({grok:true}, 'I grok this'), undefined);
 assert.equal(pageMatch({grok:true}, 'Ask @grok'), 'Grok mention');
 assert.equal(pageMatch({grok:true}, 'I grok this. What about Grok?'), 'Grok mention');
+for (const text of ['Can Grok summarize this?', 'Talk to Grok about it', 'According to Grok, yes', 'You Grok users']) {
+  assert.equal(pageMatch({grok:true},text),'Grok mention');
+}
