@@ -1,5 +1,5 @@
 const conditions = {
-  blue: ['Blue check', 'No blue check', 'Unknown badge'],
+  blue: ['Blue tag', 'No blue tag', 'Unknown badge'],
   unfollowed: ['I don’t follow', 'You follow this author', 'Unknown follow status'],
   chinese: ['Chinese', 'Language not marked Chinese', 'Unknown language'],
   ad: ['Ad', 'No ad detected', 'Unknown ad status']

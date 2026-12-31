@@ -20,7 +20,7 @@ const assert = require('node:assert/strict');
         history.pushState({}, '', '/example/status/1');
         const main = document.querySelector('main');
         main.innerHTML = '<h2>Thread</h2>';
-        for (const [i, label] of ['Unfollowed Chinese blue check','Followed Chinese blue check','Unknown follow status','Ad','English reply'].entries()) {
+        for (const [i, label] of ['Unfollowed Chinese blue tag','Followed Chinese blue tag','Unknown follow status','Ad','English reply'].entries()) {
           const post = document.createElement('article');
           post.dataset.testid = 'tweet';
           post.innerHTML = '<span>' + label + '</span>';
