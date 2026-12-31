@@ -19,3 +19,5 @@ Run `node --test filter.test.cjs` for simulated inputs. With playwright-core and
 ## Hide on X
 
 Filters includes two independent options, enabled by default for new and existing users. The Grok option hides posts, replies and quotes mentioning Grok or calling @grok, plus Grok navigation and tools. The Premium option hides subscription prompts and posts containing “Subscribe to Premium”. Both take effect immediately on Save. A tool button alone does not hide the post. Page controls do not count toward saved matches.
+
+Choose English (default) or 简体中文 in the popup header. The language is saved on this device independently of filter edits.
