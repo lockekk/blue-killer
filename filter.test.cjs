@@ -59,3 +59,10 @@ const outer = JSON.parse(posts[5].dataset.quietXFacts);
 assert.equal(decide(outer), false);
 assert.equal(decide(outer.quote), true);
 assert.equal(outer.quote.id, '99');
+
+const {evaluateRules, matchesEntry} = vm.runInNewContext(
+  fs.readFileSync(__dirname+'/rules.js','utf8') + '\n({evaluateRules, matchesEntry})');
+for (const text of ['bitcoin', 'BITCOIN', 'BitCoin']) {
+  assert.equal(evaluateRules([], {}, ['Bitcoin'], text).reason, 'match-rule');
+  assert.equal(matchesEntry('bItCoIn', null, text), true);
+}
