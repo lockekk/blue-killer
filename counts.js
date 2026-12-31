@@ -1,6 +1,8 @@
 let config;
 const recorded = new Map();
 let saveError = false;
+let historyFull = false;
+const historyBudget = 8 * 1024 * 1024;
 // Chrome can leave an old content script running after an extension reload.
 function staleContext(error) {
   if (chrome.runtime?.id && !error?.message?.includes('Extension context invalidated')) return false;
@@ -13,6 +15,12 @@ function staleContext(error) {
 async function record(entries) {
   if (!Object.keys(entries).length) return;
   try {
+    // Preserve existing history and leave room for settings and concurrent tabs.
+    const bytes = new TextEncoder().encode(JSON.stringify(entries)).length;
+    if (historyFull || await chrome.storage.local.getBytesInUse(null) + bytes > historyBudget) {
+      historyFull = true;
+      return;
+    }
     await chrome.storage.local.set(entries);
     saveError = false;
   } catch (error) {
@@ -24,10 +32,12 @@ async function record(entries) {
 const decisions = new WeakMap();
 // Hide the smallest matching control or message, never its enclosing timeline.
 const controls = 'button, [role="button"], a, [role="menuitem"], [role="tab"]';
-function cleanPage() {
+function cleanPage(root) {
   const targets = new Set();
   if (config.grok || config.premium) {
-    const candidates = document.querySelectorAll(controls + ', [aria-label], [title], [data-testid*="grok" i], div:not([class]), p, span, [dir="auto"], [data-testid="premium-signup-tab"]');
+    const selector = controls + ', [aria-label], [title], [data-testid*="grok" i], div:not([class]), p, span, [dir="auto"], [data-testid="premium-signup-tab"]';
+    const candidates = root.matches?.(selector) ? [root, ...root.querySelectorAll(selector)] : root.querySelectorAll(selector);
+
     for (const el of candidates) {
       if (el.tagName === 'DIV' && !el.attributes.length && el.childElementCount) continue;
       if (el.closest('input, textarea, [contenteditable="true"], [data-testid="tweetText"]')) continue;
@@ -46,7 +56,8 @@ function cleanPage() {
       targets.add(offer || control || el);
     }
   }
-  for (const el of document.querySelectorAll('[data-quiet-x-ui]')) {
+  if (root.hasAttribute?.('data-quiet-x-ui') && !targets.has(root)) root.removeAttribute('data-quiet-x-ui');
+  for (const el of root.querySelectorAll('[data-quiet-x-ui]')) {
     if (!targets.has(el)) el.removeAttribute('data-quiet-x-ui');
   }
   for (const el of targets) el.toggleAttribute('data-quiet-x-ui', true);
@@ -60,9 +71,8 @@ function authorHandle(name, screenName) {
   return name?.textContent.match(/@\w{1,15}(?!\w)/g)?.at(-1);
 }
 
-function counts() {
-  cleanPage();
-  const posts = document.querySelectorAll('article[data-testid="tweet"]');
+const article = 'article[data-testid="tweet"]';
+function counts(posts) {
   const entries = {};
   for (const post of posts) {
     let facts = {};
@@ -92,7 +102,7 @@ function counts() {
       chinese: quote.chinese ?? (quotedBody?.lang ? /^zh(?:-|$)/i.test(quotedBody.lang) : undefined)
     }, config.keywords, quoteText);
     const directHit = listed(handle) || pageMatch(config, text + ' ' +
-      (post.querySelector('[data-testid="User-Name"]')?.textContent || '') + ' ' +
+      (handle?.toLowerCase() === '@grok' ? '@grok ' : '') +
       [...post.querySelectorAll('a[href="/grok" i]')].filter(a => !a.closest('[role="link"], [data-testid="quoteTweet"]')).map(() => '@grok').join(' '));
     const quoteHit = listed(quoteHandle) || pageMatch(config, (quotedBody?.textContent || '') + ' ' + (quote.text || ''));
     if (directHit) {
@@ -134,12 +144,36 @@ function counts() {
 }
 
 let timer;
-function update() {
+const dirty = new Set();
+function update(full = true) {
   timer = null;
-  if (config && !staleContext()) counts();
+  if (!config || staleContext()) return;
+  const posts = new Set();
+  if (full) {
+    cleanPage(document);
+    document.querySelectorAll(article).forEach(post => posts.add(post));
+  } else {
+    for (const root of dirty) {
+      if (!root.isConnected) continue;
+      cleanPage(root);
+      if (root.matches(article)) posts.add(root);
+      else root.querySelectorAll(article).forEach(post => posts.add(post));
+    }
+  }
+  dirty.clear();
+  counts(posts);
 }
-const observer = new MutationObserver(() => {
-  timer ??= requestAnimationFrame(update);
+const observer = new MutationObserver(mutations => {
+  for (const mutation of mutations) {
+    const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
+    if (!target || (mutation.type === 'characterData' && target.closest('time'))) continue;
+    const container = target.closest(article) || target.closest(controls + ', aside, [data-quiet-x-ui]');
+    if (container) dirty.add(container);
+    else if (mutation.type === 'childList' && !target.matches('span, p, [dir="auto"]')) {
+      for (const node of mutation.addedNodes) dirty.add(node.nodeType === 1 ? node : target);
+    } else dirty.add(target);
+  }
+  if (dirty.size) timer ??= requestAnimationFrame(() => update(false));
 });
 observer.observe(document, { subtree: true, childList: true, characterData: true, attributes: true,
   attributeFilter: ['data-quiet-x-facts','href','aria-label','title','data-testid'] });
@@ -148,7 +182,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message?.type !== 'snapshot') return;
   config = message.config;
   update();
-  respond({saveError, posts:Array.from(document.querySelectorAll('article[data-testid="tweet"]'), post => {
+  respond({saveError, historyFull, posts:Array.from(document.querySelectorAll('article[data-testid="tweet"]'), post => {
     return decisions.get(post);
   })});
 });
@@ -162,6 +196,11 @@ async function load() {
   update();
 }
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && historyFull && Object.keys(changes).some(key =>
+    key.startsWith('match:') && changes[key].newValue === undefined)) {
+    historyFull = false;
+    recorded.clear();
+  }
   if (area === 'local' && preferenceKeys.some(key => changes[key])) load();
 });
 load();

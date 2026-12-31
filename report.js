@@ -118,8 +118,9 @@ document.querySelector('#reset').onclick = () => {
 let tab;
 async function refresh(config) {
   try {
-    const {posts, saveError} = await chrome.tabs.sendMessage(tab.id, {type:'snapshot', config});
+    const {posts, saveError, historyFull} = await chrome.tabs.sendMessage(tab.id, {type:'snapshot', config});
     render(posts);
+    if (historyFull) statusLine.textContent = t('History paused. Copy and clear saved matches to resume.');
     if (saveError) statusLine.textContent = t('Could not save matches. Copy history and free local storage.');
   } catch {
     button.hidden = true;
@@ -165,8 +166,9 @@ const records = document.querySelector('#records');
 const copy = document.querySelector('#copy');
 const clear = document.querySelector('#clear');
 async function showHistory() {
-  const saved = await chrome.storage.local.get(null);
-  const keys = Object.keys(saved).filter(k => k.startsWith('match:'))
+  const ids = (await chrome.storage.local.getKeys()).filter(k => k.startsWith('match:'));
+  const saved = await chrome.storage.local.get(ids);
+  const keys = Object.keys(saved)
     .sort((a,b) => saved[b].time - saved[a].time);
   records.replaceChildren();
   copy.disabled = clear.disabled = !keys.length;
@@ -209,6 +211,7 @@ async function showHistory() {
   clear.onclick = async () => {
     if (!confirm(t('Delete all saved matches from this device?'))) return;
     await chrome.storage.local.remove(keys);
+    statusLine.textContent = "";
     await showHistory();
   };
 }
@@ -218,7 +221,9 @@ async function showTotal() {
   const keys = await chrome.storage.local.getKeys();
   historyPanel.querySelector('summary').textContent = t('Saved matches') + ' · ' + keys.filter(k => k.startsWith('match:')).length;
 }
-chrome.storage.onChanged.addListener(showTotal);
+chrome.storage.onChanged.addListener(changes => {
+  if (Object.keys(changes).some(k => k.startsWith('match:'))) showTotal();
+});
 language.onchange = async () => {
   localizeUI();
   edit(readGroups());

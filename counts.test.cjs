@@ -7,7 +7,7 @@ function fixture(local) {
   let stopped = false;
   const runtime = {id:'fixture', onMessage:{addListener(){}}};
   const context = vm.createContext({
-    chrome:{runtime,storage:{local:{get:async()=>({}), ...local},onChanged:{addListener(){}}}},
+    TextEncoder, chrome:{runtime,storage:{local:{get:async()=>({}), getBytesInUse:async()=>0, ...local},onChanged:{addListener(){}}}},
     MutationObserver:class { observe(){} disconnect(){stopped=true;} },
     document:{querySelectorAll:()=>[]}, preferenceKeys:[], settings:s=>s
   });
@@ -36,4 +36,12 @@ test('storage quota failure stays visible and retryable', async () => {
   await f.run('recorded.set("post",1); record({post:1})');
   assert.equal(f.run('saveError && !recorded.has("post")'), true);
   assert.equal(f.stopped(), false);
+});
+
+test('history pauses before using the space reserved for settings', async () => {
+  let writes = 0;
+  const f = fixture({getBytesInUse:async()=>8*1024*1024-1,set:async()=>writes++});
+  await f.run('record({post:1})');
+  assert.equal(writes,0);
+  assert.equal(f.run('historyFull'),true);
 });

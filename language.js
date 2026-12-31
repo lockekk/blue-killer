@@ -1,5 +1,6 @@
 const language = document.querySelector('#language');
 const zh = {
+  'History paused. Copy and clear saved matches to resume.':'历史记录已暂停。请先复制并清空已保存的匹配记录以恢复保存。',
   'Copy summary':'复制摘要',
   'Saved matches':'已保存的匹配记录',
   'Latest match per post on this device. Copy includes URLs, times and reasons.':'本机仅保留每条推文最近一次的匹配记录。复制内容包括链接、时间和原因。',

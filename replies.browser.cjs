@@ -144,6 +144,8 @@ const assert = require('node:assert/strict');
     popup.once('dialog', d => d.accept());
     await popup.click('#clear');
     await popup.getByText('No saved matches yet.').waitFor({timeout:3000});
+    await page.waitForTimeout(200);
+    assert.equal(await worker.evaluate(() => chrome.action.getBadgeText({})), '');
     popup.setDefaultTimeout(4000);
     await popup.click('#history summary');
     if (!await popup.isVisible('#words')) await popup.click('#menu summary');
@@ -202,6 +204,12 @@ const assert = require('node:assert/strict');
     await outer.locator('button').waitFor({state:'hidden',timeout:3000});
     assert.equal(await outer.isVisible(),true);
     const body = outer.locator('[data-testid="tweetText"]');
+    await outer.evaluate(post => {
+      post.querySelector('[data-testid="User-Name"]').textContent = 'Grok Fan @example4';
+      post.querySelector('[data-testid="tweetText"]').textContent = 'I grok this';
+    });
+    await page.waitForTimeout(150);
+    assert.equal(await outer.isVisible(),true);
     for (const text of ['@grok explain', '请问Grok是什么', 'Subscribe to Premium']) {
       await body.evaluate((el,text) => el.textContent = text, text);
       await outer.waitFor({state:'hidden',timeout:3000});

@@ -66,3 +66,8 @@ for (const text of ['bitcoin', 'BITCOIN', 'BitCoin']) {
   assert.equal(evaluateRules([], {}, ['Bitcoin'], text).reason, 'match-rule');
   assert.equal(matchesEntry('bItCoIn', null, text), true);
 }
+
+const pageMatch = vm.runInNewContext(fs.readFileSync(__dirname+'/rules.js','utf8') + '\npageMatch');
+assert.equal(pageMatch({grok:true}, 'I grok this'), undefined);
+assert.equal(pageMatch({grok:true}, 'Ask @grok'), 'Grok mention');
+assert.equal(pageMatch({grok:true}, 'I grok this. What about Grok?'), 'Grok mention');

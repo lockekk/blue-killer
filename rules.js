@@ -52,6 +52,8 @@ function evaluateRules(groups, facts, keywords = [], text = '') {
 
 const preferenceKeys = ['groups', 'keywords', 'exceptions', 'grok', 'premium'];
 function pageMatch(config, text) {
-  if (config.grok && /(?:^|[^a-z0-9_])(?:super)?grok(?:\d+)?(?![a-z0-9_])/i.test(text)) return 'Grok mention';
+  // Keep ordinary uses of the English verb, including "I grok this".
+  const mentions = text.replace(/\b(?:I|we|you|they|can|cannot|can't|to|don't|didn't)\s+grok\b/gi, '');
+  if (config.grok && /(?:^|[^a-z0-9_])(?:super)?grok(?:\d+)?(?![a-z0-9_])/i.test(mentions)) return 'Grok mention';
   if (config.premium && /(?:subscribe|upgrade|sign up)\s+(?:to|for)\s+(?:x\s+)?premium|(?:订阅|訂閱|升级至|升級至)\s*(?:X\s*)?Premium/i.test(text)) return 'Subscribe to Premium';
 }

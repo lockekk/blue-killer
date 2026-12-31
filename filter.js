@@ -50,14 +50,39 @@
     };
   }
 
+  const article = 'article[data-testid="tweet"]';
+  const dirty = new Set();
   let pending = false;
+  let all = false;
 
-  function schedule() {
+  function changed(mutations) {
+    for (const mutation of mutations) {
+      const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
+      if (!target || (mutation.type === 'characterData' && target.closest('time'))) continue;
+      const post = target.closest(article);
+      if (post) dirty.add(post);
+      else {
+        if (mutation.type === 'attributes') target.querySelectorAll(article).forEach(el => dirty.add(el));
+        for (const node of mutation.addedNodes) {
+          if (node.nodeType !== 1) continue;
+          if (node.matches(article)) dirty.add(node);
+          else node.querySelectorAll(article).forEach(el => dirty.add(el));
+        }
+      }
+    }
+    if (dirty.size) schedule(false);
+  }
+
+  function schedule(full = true) {
+    all ||= full;
     if (pending) return;
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
-      for (const post of document.querySelectorAll('article[data-testid="tweet"]')) {
+      const posts = all ? document.querySelectorAll(article) : [...dirty].filter(el => el.isConnected);
+      dirty.clear();
+      all = false;
+      for (const post of posts) {
         const href = post.querySelector('[data-testid="User-Name"] time')?.closest('a')?.pathname ??
           post.querySelector('time')?.closest('a')?.pathname;
         const id = href?.match(/\/status\/(\d+)/)?.[1];
@@ -128,7 +153,7 @@
     return result;
   };
 
-  new MutationObserver(schedule).observe(document, {
+  new MutationObserver(changed).observe(document, {
     subtree: true, childList: true, characterData: true,
     attributes: true, attributeFilter: ['href', 'data-testid']
   });
