@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Quiet X Feed",
+  "version": "0.1.0",
+  "content_scripts": [{
+    "matches": ["https://x.com/*", "https://twitter.com/*"],
+    "world": "MAIN",
+    "run_at": "document_start",
+    "js": ["filter.js"],
+    "css": ["filter.css"]
+  }]
+}
