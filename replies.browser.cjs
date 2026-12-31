@@ -9,7 +9,6 @@ const assert = require('node:assert/strict');
   });
   try {
     const page = await context.newPage();
-    page.on('console', msg => console.log(msg.text()));
     await page.route('**/*', route => route.fulfill({
       contentType: 'text/html',
       body: '<button>Open replies</button><main></main>'
@@ -37,9 +36,8 @@ const assert = require('node:assert/strict');
     });
     await setup();
     await page.click('button');
-    await page.waitForSelector('article:last-child[data-quiet-x-reason]', {timeout: 4000});
+    await page.waitForSelector('article:last-child[data-quiet-x-facts]', {timeout: 4000});
     const visible = () => page.locator('article:visible span').allTextContents();
-    console.log('Visible', await visible());
     assert.equal((await visible()).length, 5);
     const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
     await page.waitForTimeout(800);
@@ -48,26 +46,23 @@ const assert = require('node:assert/strict');
       const tabId = tab.id;
       return [await chrome.action.getBadgeText({tabId}), await chrome.action.getTitle({tabId})];
     });
-    console.log(summary);
     assert.equal(summary[0], '2');
     assert.match(summary[1], /2 saved matches/);
     await page.reload();
     await setup();
     await page.click('button');
-    await page.waitForSelector('article:last-child[data-quiet-x-reason]');
+    await page.waitForSelector('article:last-child[data-quiet-x-facts]');
     assert.equal(await worker.evaluate(() => chrome.action.getBadgeText({})), '2');
     const popup = await context.newPage();
 
     // A separate test tab takes focus, so direct the popup query back to the fixture.
     await page.bringToFront();
     await popup.goto(new URL('/report.html', worker.url()).href);
-    console.log(await popup.locator('body').innerText());
     await popup.bringToFront();
     await popup.locator('h1').waitFor({timeout:3000});
     assert.equal(await popup.locator('h1').textContent(), '2 matched of 5 loaded');
     assert.match(await popup.locator('main').innerText(), /今天的新闻/);
     assert.match(await popup.locator('main').innerText(), /Ad label/);
-    if (process.env.REPORT) await popup.locator('body').screenshot({path: process.env.REPORT});
     await popup.click('main summary');
     assert.match(await popup.locator('main details').innerText(), /Language not marked Chinese/);
     await popup.evaluate(() => {
@@ -84,7 +79,6 @@ const assert = require('node:assert/strict');
       await popup.click('#menu summary');
     }
     await popup.click('#menu summary');
-    if (process.env.REPORT) await popup.locator('#menu').screenshot({path: process.env.REPORT});
     assert.equal(await popup.isChecked('#grok'), true);
     assert.equal(await popup.isChecked('#premium'), true);
     await page.evaluate(() => document.body.insertAdjacentHTML('beforeend',
@@ -129,7 +123,6 @@ const assert = require('node:assert/strict');
     await popup.click('#clear');
     await popup.getByText('No saved matches yet.').waitFor({timeout:3000});
     await popup.close();
-    if (process.env.ARTIFACT) await page.screenshot({path: process.env.ARTIFACT});
     await page.evaluate(() => {
       const post = document.querySelector('article');
       post.__reactFiber$fixture.return.memoizedProps.tweet.user.following = true;

@@ -1,6 +1,5 @@
 (() => {
   const records = new Map();
-  console.info('[blue-killer] active 0.2.1');
 
   // Opened replies can be rendered from X's in-memory cache without a new request.
   function renderedTweet(post, id) {

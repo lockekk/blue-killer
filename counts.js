@@ -93,8 +93,6 @@ function counts() {
     }
     decision.text = Array.from(text.trim()).slice(0,150).join('');
     decisions.set(post, decision);
-    const {reason} = decision;
-    if (post.dataset.quietXReason !== reason) post.dataset.quietXReason = reason;
   }
   record(entries);
 }
