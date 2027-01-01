@@ -21,6 +21,12 @@ Direct hiding is now on by default for new installations and older settings or b
 
 Requires Chrome 130 or later.
 
+1. Open [blue-killer in the Chrome Web Store](https://chromewebstore.google.com/detail/blue-killer/jnlciflnjglkhahjdikegbbbndkgkjca).
+2. Click **Add to Chrome**, then **Add extension**.
+3. Refresh any open X tabs. Pin **blue-killer** from Chrome’s Extensions menu.
+
+### Install from source
+
 1. Download the repository using **Code → Download ZIP** and unzip it, or clone it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and select the folder containing `manifest.json`.
