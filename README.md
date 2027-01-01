@@ -1,87 +1,82 @@
 <p align="center">
-  <img src="icons/128.png" width="96" height="96" alt="blue-killer ninja">
+  <img src="icons/128.png" width="96" height="96" alt="blue-killer 忍者图标">
 </p>
 
 <h1 align="center">blue-killer</h1>
 
-<p align="center">A Chrome extension for reviewing posts and hiding distractions on X.</p>
+<p align="center">简体中文 · <a href="README.en.md">English</a></p>
+
+<p align="center">在 X 上隐藏干扰内容，随时回看匹配的推文。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0"></a>
-  <a href="https://ko-fi.com/lockekk"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?style=flat-square&logo=kofi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
+  <a href="https://ko-fi.com/lockekk"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?style=flat-square&logo=kofi&logoColor=white" alt="在 Ko-fi 上请我喝杯咖啡"></a>
 </p>
 
-Set rules for blue tags, follow status, Chinese posts, ads and keywords. See why a post matched, open the original and review saved links later. The popup is available in **English** and **简体中文**.
+blue-killer 是一款 Chrome 扩展，可按蓝标、关注状态、中文推文、广告和关键词过滤内容。你可以查看匹配原因，打开原推文，或稍后从记录中回看。扩展弹窗支持**简体中文**和**英语**。
 
-## Upgrade notes
+## 在 Chrome 中安装
 
-Direct hiding is now on by default for new installations and older settings or backups that lack this option. An explicitly saved off setting stays off. To preview direct rule and keyword matches, turn off **Posts and replies matching rules or keywords** and click **Save**.
+需要 Chrome 130 或更高版本。
 
-## Install in Chrome
+1. 在 [Chrome 应用商店中打开 blue-killer](https://chromewebstore.google.com/detail/blue-killer/jnlciflnjglkhahjdikegbbbndkgkjca)。
+2. 点击「添加至 Chrome」，再点击「添加扩展程序」。
+3. 刷新已打开的 X 标签页。在 Chrome 的扩展程序菜单中固定 **blue-killer**。
 
-Requires Chrome 130 or later.
+## 升级说明
 
-1. Open [blue-killer in the Chrome Web Store](https://chromewebstore.google.com/detail/blue-killer/jnlciflnjglkhahjdikegbbbndkgkjca).
-2. Click **Add to Chrome**, then **Add extension**.
-3. Refresh any open X tabs. Pin **blue-killer** from Chrome’s Extensions menu.
+新安装时默认隐藏直接匹配规则或关键词的推文和回复。旧设置或备份中缺少此选项时，也会默认开启。如果你之前明确关闭了它，升级后仍会保持关闭。若只想预览匹配结果，请取消勾选「匹配规则或关键词的推文和回复」，然后点击「保存」。
 
-### Install from source
+## 哪些内容会被隐藏？
 
-1. Download the repository using **Code → Download ZIP** and unzip it, or clone it.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and select the folder containing `manifest.json`.
-4. Refresh any open X tabs. Pin **blue-killer** from Chrome’s Extensions menu.
+**打开推文详情时，当前推文始终可见。** 回复和同一讨论串中的其他推文仍按规则过滤。从「已保存的匹配记录」打开推文时也一样。返回时间线后恢复正常过滤。
 
-No build step is required. To update, replace the files in the same folder, reload the extension and refresh X.
-
-## What gets hidden?
-
-**Opening a thread keeps the selected post visible.** Replies and other posts in the thread still follow your filters. This also applies to links from Saved matches. Returning to the feed restores normal filtering.
-
-| Match | What happens |
+| 匹配情况 | 处理方式 |
 | --- | --- |
-| An author or term matches **Exceptions** in the post or quote | The whole post stays visible. Exceptions take priority. |
-| A listed @author writes the post or its quote | The whole post is hidden. |
-| A post or reply matches a rule or keyword directly | It is hidden by default. For preview only, turn off **Posts and replies matching rules or keywords** under **Hide on X**. |
-| A quoted post matches a rule or keyword | The entire post containing the quote is hidden. |
-| A post mentions Grok or calls @grok | The post is hidden. Grok tools and navigation are hidden separately. |
-| A Premium subscription prompt appears | The prompt is hidden, including posts containing “Subscribe to Premium”. |
+| 推文或引用内容中的作者或文字命中例外列表 | 整条推文保持可见。例外优先。 |
+| 推文或被引用推文的作者在过滤列表中 | 隐藏整条推文。 |
+| 推文或回复直接匹配规则或关键词 | 默认隐藏。若只想预览，可在「在 X 上隐藏」中关闭对应选项。 |
+| 被引用的推文匹配规则或关键词 | 隐藏包含该引用的整条推文。 |
+| 推文提及 Grok 或向 @grok 发出请求 | 隐藏该推文。扩展还会单独隐藏 Grok 工具和导航入口。 |
+| 出现 Premium 订阅提示 | 隐藏提示及含有「Subscribe to Premium」的推文。 |
 
-The Grok and Premium options are on by default. Turn either off under **Filters → Hide on X**. A Grok button or display name alone won’t hide an ordinary post. Grok detection uses text patterns and can misread ordinary English uses of the word.
+Grok 和 Premium 过滤默认开启，可在「过滤设置」→「在 X 上隐藏」中分别关闭。仅出现 Grok 按钮或显示名称不会导致普通推文被隐藏。Grok 检测依赖文本匹配，可能误判英语中 grok 的普通用法。
 
-## Set your rules
+## 设置过滤规则
 
-Open **Filters**, choose the conditions and click **Save**. Changes apply to open X tabs.
+打开「过滤设置」，勾选条件并点击「保存」。更改会应用到已打开的 X 标签页。
 
-- **Within a rule**, every checked condition must match. An empty rule does nothing.
-- **Across rules**, any one rule can match. By default, the first rule looks for Chinese posts from blue-tagged authors you don’t follow. The second looks for ads.
-- **Keywords** match independently. Enter words or phrases separated by commas or newlines. Matching ignores case and includes partial words.
+- **同一条规则内**，所有勾选的条件都必须满足。空规则会被忽略。
+- **多条规则之间**，满足任意一条即可。默认第一条规则匹配你未关注的蓝标作者发布的中文推文，第二条匹配广告。
+- **关键词**独立匹配。用英文逗号或换行分隔多个词或短语。匹配时忽略大小写，支持部分匹配。
 
-To review blue-tagged authors you don’t follow in any language, clear **Chinese posts** in the first rule. An unknown follow status won’t satisfy **I don’t follow**.
+要查看你未关注的蓝标作者发布的所有语言的推文，请取消勾选第一条规则中的「中文推」。关注状态未知时，不会匹配「我未关注」。
 
-X can omit data or change its page layout. An ad placement marker alone is inconclusive, so the report labels it as unconfirmed.
+X 可能省略数据或更改页面布局。仅凭广告位标记无法确认推文是广告，因此报告会显示「广告位（未确认）」。
 
-## Authors, exceptions and upgrades
+## 作者、例外与设置备份
 
-Under **Filters**, enter exact handles such as `@example` or text phrases, separated by commas or newlines. Handles match the author regardless of case. Mentioning an account does not count as being its author. A listed author is hidden directly, including when quoted. Plain keywords follow the direct hiding setting.
+在「过滤设置」中输入完整的账号名（如 `@example`）或短语，用英文逗号或换行分隔。账号名匹配作者，忽略大小写。正文中仅提及某个账号不会触发作者过滤。过滤列表中的作者发布的推文会直接隐藏，普通关键词则遵循直接隐藏选项。
 
-**Exceptions** take priority. If the author or text of a post or its quote matches an exception, the whole post stays visible and no new match is saved. Existing history remains available.
+**例外列表优先。** 推文或引用内容的作者或文字命中例外时，整条推文保持可见，也不会新增匹配记录。已有记录会保留。
 
-Click **Save**. Settings persist in Chrome local storage when updating the same extension in the same browser profile. For unpacked upgrades keep the same folder and use Reload. Before removing the extension, moving it or changing profiles, use **Export settings** to download your saved filters and language. **Import settings** validates the file and asks before replacing settings. The JSON contains private handles and terms in plain text. It excludes history.
+点击「保存」后，设置会保存在 Chrome 本地存储中。在同一浏览器个人资料中更新扩展时，设置会保留。移除或迁移扩展、更换个人资料前，请用「导出设置」备份过滤条件和语言偏好。「导入设置」会先验证文件，再请你确认是否覆盖现有设置。备份的 JSON 文件以明文保存账号名和关键词，不含历史记录。
 
-## Review matches and privacy
+## 匹配记录与隐私
 
-The badge is blank at zero and counts unique saved post URLs across tabs and refreshes. The popup also shows how many currently loaded posts matched. **Saved matches** lets you open posts and quotes, copy history or clear it. Clearing history resets the badge and keeps your preferences.
+扩展图标上的数字表示已保存的推文链接数。同一链接在多个标签页中出现或刷新后再次出现，只计一次。数量为零时不显示数字。弹窗还会显示当前已加载的推文中有多少条匹配。
 
-The extension reads content X already loaded on `x.com` and `twitter.com`. It makes no additional requests to analyze posts. Chrome stores preferences and match history locally. Outside incognito, each matched post with an available ID gets one entry containing its URL, latest match time, reasons and any available matching quote link.
+在「已保存的匹配记录」中，你可以打开原推文和被引用的推文、复制记录或清空记录。清空后图标计数归零，偏好设置会保留。
 
-New history writes pause when the next batch would take local storage above 8 MiB. This leaves space for settings. Copy and clear saved matches to resume recording.
+扩展只读取 X 已在 `x.com` 和 `twitter.com` 上加载的内容，不会为分析推文发起额外请求。设置和匹配记录保存在 Chrome 本地存储中。在非无痕模式下，每条有可用 ID 的匹配推文只保留一条记录，包括链接、最近匹配时间、匹配原因及可用的引用链接。
 
-**Copy summary** omits URLs, post text and keyword values. **Copy history** includes URLs and matched keywords, so review it before sharing.
+如果写入下一批记录会使本地存储用量超过 8 MiB，扩展会暂停保存记录，为设置预留空间。复制并清空记录后即可恢复保存。
 
-## Development
+「复制摘要」不包含链接、推文正文或关键词的具体内容。「复制记录」包含链接和匹配的关键词，分享前请先检查。
 
-Run `node --test filter.test.cjs counts.test.cjs` for filtering and storage tests. To exercise the unpacked extension against a simulated thread in Chromium, run the following from the repository root.
+## 开发
+
+运行 `node --test filter.test.cjs counts.test.cjs` 测试过滤和存储功能。要在 Chromium 中用模拟讨论串测试扩展，请在仓库根目录运行以下命令。
 
 ```sh
 npm install --no-save --package-lock=false playwright-core
@@ -89,10 +84,10 @@ npx playwright-core install chromium
 node replies.browser.cjs
 ```
 
-## Support
+## 支持
 
-If blue-killer makes your feed easier to read, [buy me a coffee on Ko-fi](https://ko-fi.com/lockekk).
+如果 blue-killer 让你更轻松地浏览 X，欢迎[在 Ko-fi 上请我喝杯咖啡](https://ko-fi.com/lockekk)。
 
-## License
+## 许可证
 
-[GNU General Public License v3.0](LICENSE)
+[GNU 通用公共许可证第 3 版](LICENSE)
