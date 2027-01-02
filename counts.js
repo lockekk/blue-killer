@@ -43,10 +43,42 @@ async function record(entries) {
   }
 }
 const decisions = new WeakMap();
+// X positions its mobile broadcast row below a fixed toolbar. The feed starts
+// after a separate, empty spacer, which must keep the toolbar's actual height.
+let liveBar, liveSpacer;
+function resizeSpacer() {
+  if (liveSpacer && liveBar?.offsetHeight) {
+    liveSpacer.style.setProperty('--quiet-x-toolbar', liveBar.offsetHeight + 'px');
+  }
+}
+const toolbarObserver = globalThis.ResizeObserver && new ResizeObserver(resizeSpacer);
+function syncLiveBar() {
+  const bar = document.querySelector?.('[data-testid="TopNavBar"]');
+  const row = bar?.nextElementSibling;
+  const live = row?.querySelector('[role="grid"] nav [data-testid="pill-contents-container"]');
+  const spacer = live && document.querySelector('header[role="banner"] > div:only-child:empty[style*="height"]');
+  if (liveSpacer === spacer && liveBar === bar) return;
+  toolbarObserver?.disconnect();
+  liveSpacer?.style.removeProperty('--quiet-x-toolbar');
+  liveBar = bar;
+  liveSpacer = spacer;
+  if (spacer) {
+    resizeSpacer();
+    toolbarObserver?.observe(bar);
+  }
+}
 // Hide the smallest matching control or message, never its enclosing timeline.
 const controls = 'button, [role="button"], a, [role="menuitem"], [role="tab"]';
 function cleanPage(root) {
   const targets = new Set();
+  const heading = 'h2, [role="heading"]';
+  const headings = root.matches?.(heading) ? [root] : root.querySelectorAll(heading);
+  for (const el of headings) {
+    if (!/^(Live on X|X 直播|X 上的直播|X 上的直播空間)$/i.test(el.textContent.trim())) continue;
+    const panel = el.closest('aside, section, [role="region"]');
+    if (panel && !panel.closest('article') && !panel.querySelector('article, textarea') &&
+        panel.querySelectorAll(heading).length === 1) targets.add(panel);
+  }
   if (config.grok || config.premium) {
     const selector = controls + ', [aria-label], [title], [data-testid*="grok" i], div:not([class]), p, span, [dir="auto"], [data-testid="premium-signup-tab"]';
     const candidates = root.matches?.(selector) ? [root, ...root.querySelectorAll(selector)] : root.querySelectorAll(selector);
@@ -193,6 +225,7 @@ const dirty = new Set();
 function update(full = true) {
   timer = null;
   if (!config || config.enabled === false || excluded || staleContext()) return;
+  syncLiveBar();
   const posts = new Set();
   if (full) {
     cleanPage(document);
@@ -230,7 +263,7 @@ const observer = new MutationObserver(mutations => {
   for (const mutation of mutations) {
     const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
     if (!target || (mutation.type === 'characterData' && target.closest('time'))) continue;
-    const container = target.closest(article) || target.closest(controls + ', aside, [data-quiet-x-ui]');
+    const container = target.closest(article) || target.closest(controls + ', aside, h2, [role="heading"], [data-quiet-x-ui]');
     if (container) dirty.add(container);
     else if (mutation.type === 'childList' && !target.matches('span, p, [dir="auto"]')) {
       for (const node of mutation.addedNodes) dirty.add(node.nodeType === 1 ? node : target);

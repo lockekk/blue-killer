@@ -1,2 +1,12 @@
 html:not([data-quiet-x-paused]) article[data-testid="tweet"][data-quiet-x-hidden],
 html:not([data-quiet-x-paused]) [data-quiet-x-ui] { display: none !important; }
+
+html:not([data-quiet-x-paused]) [data-testid="TopNavBar"] + div:has([role="grid"] nav [data-testid="pill-contents-container"]),
+html:not([data-quiet-x-paused]) :is(aside,section,[role="region"]):is(
+  [aria-label="Live on X" i], [aria-label="Timeline: Live on X" i],
+  [aria-label="X 直播"], [aria-label="X 上的直播"], [aria-label="X 上的直播空間"]
+):not(:has(article)) { display:none !important; }
+
+html:not([data-quiet-x-paused]) header[role="banner"] > div:only-child:empty[style*="--quiet-x-toolbar"] {
+  max-height:var(--quiet-x-toolbar) !important;
+}

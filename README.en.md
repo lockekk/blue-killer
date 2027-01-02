@@ -44,6 +44,10 @@ Direct hiding is now on by default for new installations and older settings or b
 
 ## What gets hidden?
 
+By default, filtering skips X History and Lists, including individual lists. To filter these pages too, uncheck **Skip X History and Lists** under **Filters** and save. This setting also applies to older installations without importing anything.
+
+On filtered pages, blue-killer hides the **Live on X** panel and the mobile broadcast row above the feed. A post mentioning “live” stays subject to your usual rules.
+
 **Hide on X** at the top of the popup is on by default. Turn it off to show hidden content across all open X tabs and stop saving new matches. Turn it back on to resume your saved filters. The switch takes effect immediately and stays set in this browser profile, even when you reset or import rules.
 
 **Opening a thread keeps the selected post visible.** Replies and other posts in the thread still follow your filters. This also applies to links from Saved matches. Returning to the feed restores normal filtering.

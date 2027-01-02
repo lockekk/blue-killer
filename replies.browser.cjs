@@ -64,13 +64,27 @@ const assert = require('node:assert/strict');
     const first = page.locator('article').first();
     const promoted = page.locator('article').nth(3);
     const navigate = path => page.evaluate(url => history.pushState({}, '', url), path);
+    await page.evaluate(() => document.body.insertAdjacentHTML('afterbegin', `
+      <div id="live-fixture">
+        <div data-testid="TopNavBar" style="height:100px">For you</div>
+        <div id="broadcast"><div role="grid"><nav><button data-testid="pill-contents-container">Live</button></nav></div></div>
+        <header role="banner"><div style="height:153px"></div></header>
+        <aside id="live"><h2>Live on X</h2></aside>
+        <aside id="other"><h2>Other</h2><p>Live on X</p></aside>
+      </div>`));
+    await page.waitForFunction(() => document.querySelector('#live-fixture header').offsetHeight === 100);
+    assert.equal(await page.locator('#broadcast:visible,#live:visible').count(),0);
+    assert.equal(await page.locator('#other:visible,[data-testid=TopNavBar]:visible').count(),2);
     for (const path of ['/i/history?tab=all', '/i/lists/', '/i/lists/123']) {
       await navigate(path);
       await page.waitForSelector('html[data-quiet-x-paused]', {state:'attached',timeout:3000});
       assert.equal((await visible()).length, 5);
+      assert.equal(await page.locator('#broadcast:visible,#live:visible').count(),2);
+      assert.equal(await page.locator('#live-fixture header').evaluate(el => el.offsetHeight),153);
     }
     await navigate('/i/lists-extra');
     await first.waitFor({state:'hidden',timeout:3000});
+    await page.evaluate(() => document.querySelector('#live-fixture').remove());
     await navigate('/i/status/2');
     await first.waitFor({state:'visible',timeout:3000});
     await promoted.waitFor({state:'hidden',timeout:3000});
