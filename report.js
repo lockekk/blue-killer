@@ -1,5 +1,7 @@
 const main = document.querySelector('main');
 const button = document.querySelector('button');
+document.querySelector('#version').textContent = 'v' + chrome.runtime.getManifest().version;
+
 function add(parent, tag, text = '') {
   const el = document.createElement(tag);
   el.textContent = text;

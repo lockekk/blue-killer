@@ -9,6 +9,7 @@
 body{width:356px;margin:16px;font:14px/1.45 system-ui;overflow-wrap:anywhere}
 header,section{display:flex;align-items:center;justify-content:space-between;gap:8px}
 header{flex-wrap:wrap}
+#version{color:var(--soft);white-space:nowrap}
 button{background:var(--accent);color:Canvas;border:0;border-radius:8px;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
 p{margin:4px 0;color:var(--soft)}
 article,details{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
@@ -34,7 +35,7 @@ form button:not([type=submit]){background:transparent;color:var(--accent);paddin
 form section:last-child{margin-top:10px;position:sticky;bottom:0;background:Canvas;padding:6px 0}
 small{text-align:right}
 </style>
-<header><strong>blue-killer</strong><select id="language" aria-label="Language / 语言">
+<header><span><strong>blue-killer</strong> <small id="version"></small></span><select id="language" aria-label="Language / 语言">
 <option value="en">English</option><option value="zh">简体中文</option>
 </select><button hidden>Copy summary</button></header>
 <label class="master"><strong>Hide on X</strong><input type="checkbox" role="switch" id="enabled" disabled></label>

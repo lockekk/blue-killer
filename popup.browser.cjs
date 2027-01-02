@@ -28,7 +28,14 @@ const assert = require('node:assert/strict');
         const [popup] = chrome.extension.getViews({type:'popup'});
         const doc = popup.document;
         const label = doc.querySelector('.master strong');
+        const version = doc.querySelector('#version');
+        // Allow for the extra button shown when X has posts to summarize.
+        const copy = doc.querySelector('header button');
+        copy.hidden = false;
+        const center = el => el.offsetTop + el.offsetHeight / 2;
         const result = {
+          version: version.innerText,
+          headerFits: version.offsetWidth > 0 && Math.abs(center(version) - center(copy)) < 4,
           width: popup.innerWidth, content: doc.body.offsetWidth,
           lines: Math.round(label.offsetHeight / parseFloat(popup.getComputedStyle(label).lineHeight)),
           overflow: doc.documentElement.scrollWidth > popup.innerWidth
@@ -37,7 +44,10 @@ const assert = require('node:assert/strict');
         return result;
       });
       console.log(language, layout);
-      assert.deepEqual(layout, {width:388, content:356, lines:1, overflow:false});
+      assert.deepEqual(layout, {
+        version: 'v' + require('./manifest.json').version, headerFits:true,
+        width:388, content:356, lines:1, overflow:false
+      });
       await observer.waitForFunction(() => !chrome.extension.getViews({type:'popup'}).length);
     }
   } finally {
