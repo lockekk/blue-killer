@@ -5,7 +5,7 @@ const conditions = {
   ad: ['Ad', 'No ad detected', 'Unknown ad status']
 };
 const defaults = [
-  {keys:['blue','unfollowed','chinese']},
+  {keys:['blue','unfollowed']},
   {keys:['ad']}
 ];
 

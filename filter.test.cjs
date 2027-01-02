@@ -7,7 +7,8 @@ const cases = [
   ['zh', true, true, false],
   ['zh', true, undefined, false],
   ['zh', false, false, false],
-  ['en', true, false, false],
+  ['en', true, false, true],
+  [undefined, true, false, true],
   ['en', false, true, true, 'Ad'],
   ['zh', false, false, true, '广告'],
   ['en', false, false, false, 'Ad', true],
@@ -37,8 +38,11 @@ request.responseText = JSON.stringify(cases.map(([lang, blue, following], i) => 
 })));
 request.send();
 const decide = vm.runInNewContext(fs.readFileSync(__dirname+'/rules.js','utf8') +
-  '\n(facts, groups = defaults) => evaluateRules(settings({groups}).groups, facts).reason.startsWith("match-")');
+  '\n(facts, groups) => evaluateRules(settings({groups}).groups, facts).reason.startsWith("match-")');
 posts.forEach((post,i) => assert.equal(decide(JSON.parse(post.dataset.quietXFacts)), cases[i][3], 'case '+i));
+const chineseOnly = [{keys:['blue','unfollowed','chinese']}];
+assert.equal(decide(JSON.parse(posts[0].dataset.quietXFacts), chineseOnly), true);
+assert.equal(decide(JSON.parse(posts[5].dataset.quietXFacts), chineseOnly), false);
 for (const mode of ['all','any']) {
   for (const blue of [true,false,undefined]) {
     for (const chinese of [true,false,undefined]) {

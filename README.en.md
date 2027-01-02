@@ -47,10 +47,10 @@ The Grok and Premium options are on by default. Turn either off under **Filters 
 Open **Filters**, choose the conditions and click **Save**. Changes apply to open X tabs.
 
 - **Within a rule**, every checked condition must match. An empty rule does nothing.
-- **Across rules**, any one rule can match. By default, the first rule looks for Chinese posts from blue-tagged authors you don’t follow. The second looks for ads.
+- **Across rules**, any one rule can match. By default, the first rule matches posts in any language from blue-tagged authors you don’t follow. The second looks for ads.
 - **Keywords** match independently. Enter words or phrases separated by commas or newlines. Matching ignores case and includes partial words.
 
-To review blue-tagged authors you don’t follow in any language, clear **Chinese posts** in the first rule. An unknown follow status won’t satisfy **I don’t follow**.
+To limit the first rule to Chinese posts, check **Chinese posts**. An unknown follow status won’t satisfy **I don’t follow**.
 
 X can omit data or change its page layout. An ad placement marker alone is inconclusive, so the report labels it as unconfirmed.
 
