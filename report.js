@@ -75,6 +75,7 @@ function render(posts) {
 }
 
 const form = document.querySelector('form');
+const enabled = document.querySelector('#enabled');
 const list = document.querySelector('#groups');
 const statusLine = document.querySelector('[role=status]');
 function renumber() {
@@ -121,17 +122,37 @@ document.querySelector('#reset').onclick = () => {
 };
 
 let tab;
-async function refresh(config) {
+let revision = 0;
+async function refresh() {
+  const request = ++revision;
+  if (!enabled.checked) {
+    button.hidden = true;
+    main.textContent = t('Filters off');
+    return;
+  }
   try {
-    const {posts, saveError, historyFull} = await chrome.tabs.sendMessage(tab.id, {type:'snapshot', config});
+    const {posts, saveError, historyFull} = await chrome.tabs.sendMessage(tab.id, {type:'snapshot'});
+    if (request !== revision) return;
     render(posts);
     if (historyFull) statusLine.textContent = t('History paused. Copy and clear saved matches to resume.');
     else if (saveError) statusLine.textContent = t('Could not save matches. Copy history and free local storage.');
   } catch {
+    if (request !== revision) return;
     button.hidden = true;
     main.textContent = t('Open X and refresh the tab, then try again.');
   }
 }
+enabled.onchange = async () => {
+  const next = enabled.checked;
+  statusLine.textContent = '';
+  try {
+    await chrome.storage.local.set({enabled:next});
+  } catch {
+    enabled.checked = !next;
+    statusLine.textContent = t('Could not save filters. Try again.');
+  }
+  await refresh();
+};
 function readGroups() {
   return Array.from(list.children, row => ({
     keys: Array.from(row.querySelectorAll(':checked[type=checkbox]'), box => box.value)
@@ -146,14 +167,16 @@ form.onsubmit = async event => {
     await saveSettings(config);
     document.querySelector('#menu').open = false;
     statusLine.textContent = config.grok || config.premium || keywords.length || groups.some(g => g.keys.length) ? t('Rules saved') : t('All filters off');
-    await refresh(config);
+    await refresh();
   } catch {
     statusLine.textContent = t('Could not save filters. Try again.');
   }
 };
 (async () => {
   [tab] = await chrome.tabs.query({active:true, currentWindow:true});
-  const saved = await chrome.storage.local.get([...preferenceKeys,'language']);
+  const saved = await chrome.storage.local.get([...preferenceKeys,'language','enabled']);
+  enabled.checked = saved.enabled !== false;
+  enabled.disabled = false;
   language.value = saved.language === 'zh' ? 'zh' : 'en';
   localizeUI();
   await showTotal();
@@ -164,7 +187,7 @@ form.onsubmit = async event => {
   exceptions.value = config.exceptions.join('\n');
   words.value = config.keywords.join('\n');
   edit(config.groups);
-  await refresh(config);
+  await refresh();
 })();
 
 const historyPanel = document.querySelector('#history');
@@ -227,7 +250,12 @@ async function showTotal() {
   const keys = await chrome.storage.local.getKeys();
   historyPanel.querySelector('summary').textContent = t('Saved matches') + ' · ' + keys.filter(k => k.startsWith('match:')).length;
 }
-chrome.storage.onChanged.addListener(changes => {
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  if (changes.enabled && enabled.checked !== (changes.enabled.newValue !== false)) {
+    enabled.checked = changes.enabled.newValue !== false;
+    refresh();
+  }
   if (Object.keys(changes).some(k => k.startsWith('match:'))) showTotal();
 });
 language.onchange = async () => {
@@ -241,7 +269,7 @@ language.onchange = async () => {
   }
   await showTotal();
   if (historyPanel.open) await showHistory();
-  await refresh(settings(await chrome.storage.local.get(preferenceKeys)));
+  await refresh();
 };
 
 function entries(field) {

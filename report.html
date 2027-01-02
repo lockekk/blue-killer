@@ -5,8 +5,9 @@
 <style>
 :root {color-scheme:light dark; --soft:#526173; --line:#dbe2e8; --accent:#086555}
 @media(prefers-color-scheme:dark){:root{--soft:#bbc6d1;--line:#414952;--accent:#85dec9}}
-body{width:356px;margin:16px;font:14px/1.45 system-ui;overflow-wrap:anywhere}
+body{width:356px;max-width:calc(100vw - 32px);margin:16px;font:14px/1.45 system-ui;overflow-wrap:anywhere}
 header,section{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{flex-wrap:wrap}
 button{background:var(--accent);color:Canvas;border:0;border-radius:8px;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
 p{margin:4px 0;color:var(--soft)}
 article,details{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
@@ -19,6 +20,13 @@ textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid var(--lin
 .grid{display:grid;grid-template-columns:1fr 1fr;margin-top:6px}
 label{display:flex;align-items:center;gap:6px;min-height:32px}
 input{accent-color:var(--accent);width:16px;height:16px}
+.master{justify-content:space-between;margin-top:12px;min-height:40px;cursor:pointer}
+#enabled{appearance:none;cursor:pointer;width:40px;height:24px;border-radius:12px;padding:3px;margin:0;background:var(--soft)}
+#enabled::before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:Canvas}
+#enabled:checked{background:var(--accent)}
+#enabled:checked::before{margin-left:16px}
+#enabled:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(forced-colors:active){#enabled{appearance:auto}#enabled::before{display:none}}
 select{padding:5px;border-radius:6px;font:inherit}
 form{padding-top:10px}
 form button:not([type=submit]){background:transparent;color:var(--accent);padding:7px 4px}
@@ -28,9 +36,9 @@ small{text-align:right}
 <header><strong>blue-killer</strong><select id="language" aria-label="Language / 语言">
 <option value="en">English</option><option value="zh">简体中文</option>
 </select><button hidden>Copy summary</button></header>
+<label class="master"><strong>Hide on X</strong><input type="checkbox" role="switch" id="enabled" disabled></label>
 <details id="menu"><summary>Filters</summary>
 <form>
-<strong>Hide on X</strong>
 <label><input id="hideDirect" type="checkbox">Posts and replies matching rules or keywords</label>
 <label><input id="grok" type="checkbox">Grok mentions, @grok requests and tools</label>
 <label><input id="premium" type="checkbox">Subscribe to Premium prompts</label>

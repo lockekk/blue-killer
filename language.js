@@ -55,7 +55,7 @@ function reasonText(label) {
 }
 
 const fixedText = [];
-for (const el of document.querySelectorAll('header button, #history summary, #history p, #history button, #menu summary, form strong, form label, form p, form button, main')) {
+for (const el of document.querySelectorAll('header button, .master strong, #history summary, #history p, #history button, #menu summary, form strong, form label, form p, form button, main')) {
   for (const node of el.childNodes) {
     if (node.nodeType === Node.TEXT_NODE && node.data.trim()) fixedText.push([node,node.data]);
   }

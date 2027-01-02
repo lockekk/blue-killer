@@ -29,18 +29,20 @@ Direct hiding is now on by default for new installations and older settings or b
 
 ## What gets hidden?
 
+**Hide on X** at the top of the popup is on by default. Turn it off to show hidden content across all open X tabs and stop saving new matches. Turn it back on to resume your saved filters. The switch takes effect immediately and stays set in this browser profile, even when you reset or import rules.
+
 **Opening a thread keeps the selected post visible.** Replies and other posts in the thread still follow your filters. This also applies to links from Saved matches. Returning to the feed restores normal filtering.
 
 | Match | What happens |
 | --- | --- |
 | An author or term matches **Exceptions** in the post or quote | The whole post stays visible. Exceptions take priority. |
 | A listed @author writes the post or its quote | The whole post is hidden. |
-| A post or reply matches a rule or keyword directly | It is hidden by default. For preview only, turn off **Posts and replies matching rules or keywords** under **Hide on X**. |
+| A post or reply matches a rule or keyword directly | It is hidden by default. For preview only, turn off **Posts and replies matching rules or keywords** under **Filters**. |
 | A quoted post matches a rule or keyword | The entire post containing the quote is hidden. |
 | A post mentions Grok or calls @grok | The post is hidden. Grok tools and navigation are hidden separately. |
 | A Premium subscription prompt appears | The prompt is hidden, including posts containing “Subscribe to Premium”. |
 
-The Grok and Premium options are on by default. Turn either off under **Filters → Hide on X**. A Grok button or display name alone won’t hide an ordinary post. Grok detection uses text patterns and can misread ordinary English uses of the word.
+The Grok and Premium options are on by default. Turn either off under **Filters**. A Grok button or display name alone won’t hide an ordinary post. Grok detection uses text patterns and can misread ordinary English uses of the word.
 
 ## Set your rules
 

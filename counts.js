@@ -22,6 +22,10 @@ async function record(entries) {
       historyFull = true;
       return;
     }
+    if (config?.enabled === false) {
+      for (const key of Object.keys(entries)) recorded.delete(key);
+      return;
+    }
     await chrome.storage.local.set(entries);
     saveError = false;
   } catch (error) {
@@ -180,7 +184,7 @@ let timer;
 const dirty = new Set();
 function update(full = true) {
   timer = null;
-  if (!config || staleContext()) return;
+  if (!config || config.enabled === false || staleContext()) return;
   const posts = new Set();
   if (full) {
     cleanPage(document);
@@ -217,24 +221,37 @@ const observer = new MutationObserver(mutations => {
   }
   if (dirty.size) timer ??= requestAnimationFrame(() => update(false));
 });
-observer.observe(document, { subtree: true, childList: true, characterData: true, attributes: true,
-  attributeFilter: ['data-quiet-x-facts','href','aria-label','title','data-testid'] });
+const watchedKeys = [...preferenceKeys, 'enabled'];
 // Return a snapshot only when the person opens the toolbar popup.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message?.type !== 'snapshot') return;
-  config = message.config;
-  update();
-  respond({saveError, historyFull, posts:Array.from(document.querySelectorAll('article[data-testid="tweet"]'), post => {
-    return decisions.get(post);
-  })});
+  // Read the latest saved settings even if the storage change event is still pending.
+  load().then(() => respond({saveError, historyFull, posts:config?.enabled === false ? [] :
+    Array.from(document.querySelectorAll(article), post => decisions.get(post))}), () => respond(null));
+  return true;
 });
 async function load() {
   try {
-    config = settings(await chrome.storage.local.get(preferenceKeys));
+    const saved = await chrome.storage.local.get(watchedKeys);
+    config = {...settings(saved), enabled:saved.enabled !== false};
   } catch (error) {
     if (!staleContext(error)) throw error;
     return;
   }
+  document.documentElement?.toggleAttribute('data-quiet-x-paused', !config.enabled);
+  if (!config.enabled) {
+    observer.disconnect();
+    if (timer != null) cancelAnimationFrame(timer);
+    timer = null;
+    dirty.clear();
+    for (const el of document.querySelectorAll('[data-quiet-x-hidden], [data-quiet-x-ui]')) {
+      el.removeAttribute('data-quiet-x-hidden');
+      el.removeAttribute('data-quiet-x-ui');
+    }
+    return;
+  }
+  observer.observe(document, { subtree: true, childList: true, characterData: true, attributes: true,
+    attributeFilter: ['data-quiet-x-facts','href','aria-label','title','data-testid'] });
   update();
 }
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -247,6 +264,6 @@ chrome.storage.onChanged.addListener((changes, area) => {
     historyFull = false;
     saveError = false;
   }
-  if (preferenceKeys.some(key => changes[key])) load();
+  if (watchedKeys.some(key => changes[key])) load();
 });
 load();

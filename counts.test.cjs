@@ -46,6 +46,19 @@ test('history pauses before using the space reserved for settings', async () => 
   assert.equal(f.run('historyFull'),true);
 });
 
+test('switching off during a storage check cancels the pending match and allows retry', async () => {
+  let finishCheck, writes = 0;
+  const f = fixture({getBytesInUse:()=>new Promise(resolve => {finishCheck=resolve;}),set:async()=>writes++});
+  await new Promise(setImmediate);
+  f.run('recorded.set("match:1","a")');
+  const pending = f.run('record({"match:1":1})');
+  f.run('config.enabled = false');
+  finishCheck(0);
+  await pending;
+  assert.equal(writes,0);
+  assert.equal(f.run('recorded.has("match:1")'),false);
+});
+
 test('history deletion invalidates matching entries in normal and paused tabs', () => {
   for (const paused of [false,true]) {
     const f = fixture({});

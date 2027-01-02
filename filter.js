@@ -72,12 +72,16 @@
   }
 
   const article = 'article[data-testid="tweet"]';
+  // The isolated content script owns the switch. This script runs in X's page.
+  const paused = () => document.documentElement?.hasAttribute('data-quiet-x-paused');
   const dirty = new Set();
   let pending = false;
   let all = false;
 
   function changed(mutations) {
+    if (paused()) return;
     for (const mutation of mutations) {
+      if (mutation.attributeName === 'data-quiet-x-paused') return schedule();
       const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
       if (!target || (mutation.type === 'characterData' && target.closest('time'))) continue;
       const post = target.closest(article);
@@ -100,6 +104,10 @@
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
+      if (paused()) {
+        dirty.clear();
+        return;
+      }
       const posts = all ? document.querySelectorAll(article) : [...dirty].filter(el => el.isConnected);
       dirty.clear();
       all = false;
@@ -150,7 +158,7 @@
   const send = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.send = function (...args) {
     this.addEventListener('load', () => {
-      if (!graphql.test(this.responseURL)) return;
+      if (paused() || !graphql.test(this.responseURL)) return;
       try {
         inspect(this.responseType === 'json' ? this.response : JSON.parse(this.responseText));
       } catch { /* Ignore non-JSON responses. */ }
@@ -161,14 +169,14 @@
   window.fetch = function (...args) {
     const result = fetch.apply(this, args);
     result.then(response => {
-      if (graphql.test(response.url)) return response.clone().json().then(inspect);
+      if (!paused() && graphql.test(response.url)) return response.clone().json().then(inspect);
     }).catch(() => {});
     return result;
   };
 
   new MutationObserver(changed).observe(document, {
     subtree: true, childList: true, characterData: true,
-    attributes: true, attributeFilter: ['href', 'data-testid']
+    attributes: true, attributeFilter: ['href', 'data-testid', 'data-quiet-x-paused']
   });
   schedule();
 })();
