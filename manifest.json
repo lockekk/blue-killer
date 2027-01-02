@@ -46,10 +46,7 @@
     }
   },
   "background": {
-    "service_worker": "status.js",
-    "scripts": [
-      "status.js"
-    ]
+    "service_worker": "status.js"
   },
   "icons": {
     "16": "icons/16.png",

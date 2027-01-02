@@ -27,7 +27,7 @@ blue-killer 是一款适用于 Chrome 和 Firefox 的扩展，可按蓝标、关
 
 需要桌面版 Firefox 144 或更高版本。0.2.3 版已提交至 Firefox 附加组件商店。上架后，在商店搜索 `blue-killer`，点击「添加到 Firefox」，确认安装后刷新 X 标签页。
 
-如需提前试用，请下载并解压本仓库的源代码，打开 `about:debugging#/runtime/this-firefox`，点击「临时载入附加组件」，选择仓库根目录下的 `manifest.json`，然后刷新 X 标签页。重启 Firefox 后，临时扩展会被移除。
+如需提前试用，请下载并解压本仓库的源代码，在仓库根目录运行 `python3 build_firefox.py`（需要 Python 3.9 或更高版本）。打开 `about:debugging#/runtime/this-firefox`，点击「临时载入附加组件」，选择 `dist/` 目录中以 `-firefox.zip` 结尾的文件，然后刷新 X 标签页。重启 Firefox 后，临时扩展会被移除。
 
 ### Android 版 Firefox 设置预览
 

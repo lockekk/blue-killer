@@ -27,7 +27,7 @@ Requires Chrome 130 or later.
 
 Requires desktop Firefox 144 or later. Version 0.2.3 has been submitted to Firefox Add-ons. Once published, search for `blue-killer` there, click **Add to Firefox**, confirm and refresh X.
 
-To try it before publication, download and extract the source code. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, select the repository’s top-level `manifest.json` and refresh X. Firefox removes temporary extensions on restart. For a permanent installation, Firefox requires a signed package.
+To try it before publication, extract the source code and run `python3 build_firefox.py` in the repository root with Python 3.9 or later. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, select the ZIP ending in `-firefox.zip` in `dist/` and refresh X. Firefox removes temporary extensions on restart. For a permanent installation, Firefox requires a signed package.
 
 ### Firefox for Android preview
 
@@ -92,6 +92,8 @@ New history writes pause when the next batch would take local storage above 8 Mi
 **Copy summary** omits URLs, post text and keyword values. **Copy history** includes URLs and matched keywords, so review it before sharing.
 
 ## Development
+
+Chrome loads the repository root directly. Firefox needs a background script in place of Chrome’s service worker. Run `python3 build_firefox.py` after changes to generate the Firefox ZIP and a matching source ZIP in `dist/`. The root manifest stays unchanged.
 
 Run `node --test filter.test.cjs counts.test.cjs` for filtering and storage tests. To check toolbar popup sizing in both languages and exercise a simulated thread in Chromium, run the following from the repository root.
 

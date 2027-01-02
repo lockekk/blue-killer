@@ -8,6 +8,7 @@ from zipfile import ZipFile
 
 from selenium import webdriver
 from selenium.webdriver.support.ui import WebDriverWait
+from build_firefox import FILES, firefox_files
 
 
 class Feed(BaseHTTPRequestHandler):
@@ -24,7 +25,14 @@ class Feed(BaseHTTPRequestHandler):
 
 
 root = Path(__file__).resolve().parent
-manifest = json.loads((root / 'manifest.json').read_text())
+source = {name: (root / name).read_bytes() for name in FILES}
+chrome = json.loads(source['manifest.json'])
+assert chrome['background'] == {'service_worker': 'status.js'}
+files = firefox_files(source)
+manifest = json.loads(files.pop('manifest.json'))
+assert manifest['background'] == {'scripts': ['status.js']}
+assert 'minimum_chrome_version' not in manifest
+assert manifest['browser_specific_settings'] == chrome['browser_specific_settings']
 options = webdriver.FirefoxOptions()
 options.add_argument('-headless')
 with tempfile.TemporaryDirectory() as tmp, HTTPServer(('127.0.0.1', 0), Feed) as server:
@@ -52,9 +60,8 @@ with tempfile.TemporaryDirectory() as tmp, HTTPServer(('127.0.0.1', 0), Feed) as
             });
         """)
         archive.writestr('manifest.json', json.dumps(manifest))
-        for pattern in ('*.js', '*.html', '*.css', 'icons/*.png'):
-            for path in root.glob(pattern):
-                archive.write(path, path.relative_to(root))
+        for name, content in files.items():
+            archive.writestr(name, content)
     with webdriver.Firefox(options=options) as driver:
         driver.install_web_extension(str(package), permanent=False)
         wait = WebDriverWait(driver, 10)
