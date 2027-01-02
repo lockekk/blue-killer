@@ -70,16 +70,25 @@ const assert = require('node:assert/strict');
         <div id="broadcast"><div role="grid"><nav><button data-testid="pill-contents-container">Live</button></nav></div></div>
         <header role="banner"><div style="height:153px"></div></header>
         <aside id="live"><h2>Live on X</h2></aside>
+        <div data-testid="sidebarColumn">
+          <div id="desktop-live"><div><h2>Live on X</h2></div>
+            <div data-testid="placementTracking"><button><div data-testid="pill-contents-container">Broadcast</div></button></div>
+          </div>
+          <div id="neighbor"><div><h2>Trends</h2></div></div>
+        </div>
         <aside id="other"><h2>Other</h2><p>Live on X</p></aside>
       </div>`));
     await page.waitForFunction(() => document.querySelector('#live-fixture header').offsetHeight === 100);
     assert.equal(await page.locator('#broadcast:visible,#live:visible').count(),0);
+    assert.equal(await page.locator('#desktop-live').isVisible(),false);
+    assert.equal(await page.locator('#neighbor').isVisible(),true);
     assert.equal(await page.locator('#other:visible,[data-testid=TopNavBar]:visible').count(),2);
     for (const path of ['/i/history?tab=all', '/i/lists/', '/i/lists/123']) {
       await navigate(path);
       await page.waitForSelector('html[data-quiet-x-paused]', {state:'attached',timeout:3000});
       assert.equal((await visible()).length, 5);
       assert.equal(await page.locator('#broadcast:visible,#live:visible').count(),2);
+      assert.equal(await page.locator('#desktop-live').isVisible(),true);
       assert.equal(await page.locator('#live-fixture header').evaluate(el => el.offsetHeight),153);
     }
     await navigate('/i/lists-extra');

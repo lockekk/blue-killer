@@ -1,6 +1,8 @@
 html:not([data-quiet-x-paused]) article[data-testid="tweet"][data-quiet-x-hidden],
 html:not([data-quiet-x-paused]) [data-quiet-x-ui] { display: none !important; }
 
+/* Desktop X uses a plain card with the heading and broadcast rows as siblings. */
+html:not([data-quiet-x-paused]) [data-testid="sidebarColumn"] div:has(> div > :is(h2,[role="heading"])):has(> [data-testid="placementTracking"] > button [data-testid="pill-contents-container"]):not(:has(article)),
 html:not([data-quiet-x-paused]) [data-testid="TopNavBar"] + div:has([role="grid"] nav [data-testid="pill-contents-container"]),
 html:not([data-quiet-x-paused]) :is(aside,section,[role="region"]):is(
   [aria-label="Live on X" i], [aria-label="Timeline: Live on X" i],
