@@ -97,6 +97,8 @@ X 可能省略数据或更改页面布局。仅凭广告位标记无法确认推
 
 ## 开发
 
+参阅 [Chrome、桌面版 Firefox 和 Android 版 Firefox 真机调试指南](docs/debugging.md)。
+
 运行 `node --test filter.test.cjs counts.test.cjs` 测试过滤和存储功能。要在 Chromium 中测试历史记录分页、弹窗布局和模拟讨论串，请在仓库根目录运行以下命令。
 
 ```sh

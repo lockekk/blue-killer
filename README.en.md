@@ -97,6 +97,8 @@ New history writes pause when the next batch would take local storage above 8 Mi
 
 ## Development
 
+See [Debug blue-killer on real browsers](docs/debugging.md) for Chrome, desktop Firefox and Firefox on Android.
+
 Chrome loads the repository root directly. Firefox needs a background script in place of Chrome’s service worker. Run `python3 build_firefox.py` after changes to generate the Firefox ZIP and a matching source ZIP in `dist/`. The root manifest stays unchanged.
 
 Run `node --test filter.test.cjs counts.test.cjs` for filtering and storage tests. To check toolbar popup sizing in both languages and exercise a simulated thread in Chromium, run the following from the repository root.
