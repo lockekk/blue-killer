@@ -5,7 +5,8 @@
 <style>
 :root {color-scheme:light dark; --soft:#526173; --line:#dbe2e8; --accent:#086555}
 @media(prefers-color-scheme:dark){:root{--soft:#bbc6d1;--line:#414952;--accent:#85dec9}}
-body{width:356px;max-width:calc(100vw - 32px);margin:16px;font:14px/1.45 system-ui;overflow-wrap:anywhere}
+/* Chrome sizes the toolbar popup from its contents. A vw cap can lock in its initial narrow width. */
+body{width:356px;margin:16px;font:14px/1.45 system-ui;overflow-wrap:anywhere}
 header,section{display:flex;align-items:center;justify-content:space-between;gap:8px}
 header{flex-wrap:wrap}
 button{background:var(--accent);color:Canvas;border:0;border-radius:8px;padding:8px 12px;font:600 13px system-ui;cursor:pointer}

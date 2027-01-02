@@ -76,13 +76,21 @@ New history writes pause when the next batch would take local storage above 8 Mi
 
 ## Development
 
-Run `node --test filter.test.cjs counts.test.cjs` for filtering and storage tests. To exercise the extension against a simulated thread in Chromium, run the following from the repository root.
+Run `node --test filter.test.cjs counts.test.cjs` for filtering and storage tests. To check toolbar popup sizing in both languages and exercise a simulated thread in Chromium, run the following from the repository root.
 
 ```sh
 npm install --no-save --package-lock=false playwright-core
 npx playwright-core install chromium
+node popup.browser.cjs
 node replies.browser.cjs
 ```
+
+### Debug the popup before publishing
+
+1. In a separate Chrome profile, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked** and select the folder containing `manifest.json`.
+2. Pin blue-killer and open it from the toolbar. A regular tab gives `report.html` the tab's width and can mask popup sizing bugs.
+3. Right-click inside the popup and choose **Inspect**. In the Console, check `[innerWidth, document.body.offsetWidth]`. At default zoom, expect `[388, 356]`. Check that the switch label fits on one line in English and Simplified Chinese.
+4. After editing the popup, close and reopen it. For content script changes, reload the extension on `chrome://extensions` and refresh X.
 
 ## Support
 
