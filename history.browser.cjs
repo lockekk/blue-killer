@@ -54,9 +54,13 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(()=>!historyKeys.length && !records.childElementCount);
     await toggle();
     await page.waitForSelector('#clear:enabled');
-    page.once('dialog',d=>d.accept());
     await page.click('#clear');
-    await page.waitForSelector('#records p');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog', {state:'hidden'});
+    assert.equal((await page.evaluate(()=>api.storage.local.getKeys())).length,2002);
+    await page.click('#clear');
+    await page.click('#approve');
+    await page.waitForSelector('#records > p:only-child');
     assert.deepEqual(await page.evaluate(()=>api.storage.local.getKeys()),['language']);
   } finally {
     await context.close();

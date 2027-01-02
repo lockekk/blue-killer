@@ -1,5 +1,8 @@
 const language = document.querySelector('#language');
 const zh = {
+  'Cancel':'取消', 'Replace settings':'替换设置', 'Choose JSON file':'选择 JSON 文件',
+  'Settings imported. You can close this tab.':'设置已导入，可以关闭此标签页。',
+  'Could not clear history. Reopen to retry.':'无法清空记录，请重新打开后重试。',
   'Posts and replies matching rules or keywords':'匹配规则或关键词的推文和回复',
   'History paused. Copy and clear saved matches to resume.':'历史记录已暂停。请先复制并清空已保存的匹配记录以恢复保存。',
   'Copy summary':'复制摘要',

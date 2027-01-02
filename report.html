@@ -37,6 +37,13 @@ form{padding-top:10px}
 form button:not([type=submit]){background:transparent;color:var(--accent);padding:7px 4px}
 form section:last-child{margin-top:10px;position:sticky;bottom:0;background:Canvas;padding:6px 0}
 small{text-align:right}
+dialog{border:1px solid var(--line);border-radius:12px;max-width:min(320px,80vw)}
+dialog::backdrop{background:#0006}
+dialog section{margin-top:16px}
+#cancel{background:transparent;color:var(--accent)}
+body.importing{width:auto;max-width:28rem;margin:10vh auto;padding:0 16px;font-size:1rem}
+body.importing > :not(header,dialog,[role=status],#importFile){display:none}
+#importFile{margin-top:24px}
 /* Firefox for Android opens the popup as a full-screen page. */
 @media (pointer:coarse) {
   body{width:auto;max-width:40rem;margin:16px auto;padding:0 16px;font-size:1rem}
@@ -88,6 +95,11 @@ small{text-align:right}
 <span aria-live="polite"></span>
 <button id="next" aria-label="Next page">→</button>
 </nav></details>
+<button id="importFile" hidden disabled></button>
+<dialog aria-labelledby="question">
+<p id="question"></p>
+<section><button id="cancel" autofocus></button><button id="approve"></button></section>
+</dialog>
 <script src="rules.js"></script>
 <script src="language.js"></script>
 <script src="report.js"></script>

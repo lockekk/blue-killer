@@ -1,7 +1,27 @@
 const api = globalThis.browser ?? globalThis.chrome;
 const main = document.querySelector('main');
 const button = document.querySelector('button');
+const importTab = location.hash === '#import-tab';
+const importFile = document.querySelector('#importFile');
+if (importTab) document.body.classList.add('importing');
 document.querySelector('#version').textContent = 'v' + api.runtime.getManifest().version;
+
+// Native browser prompts may be suppressed inside toolbar popups.
+function ask(question, action) {
+  const dialog = document.querySelector('dialog');
+  const cancel = document.querySelector('#cancel');
+  const approve = document.querySelector('#approve');
+  document.querySelector('#question').textContent = t(question);
+  cancel.textContent = t('Cancel');
+  approve.textContent = t(action);
+  cancel.onclick = () => dialog.close('cancel');
+  approve.onclick = () => dialog.close('approve');
+  dialog.returnValue = '';
+  return new Promise(resolve => {
+    dialog.onclose = () => resolve(dialog.returnValue === 'approve');
+    dialog.showModal();
+  });
+}
 
 function add(parent, tag, text = '') {
   const el = document.createElement(tag);
@@ -182,6 +202,12 @@ form.onsubmit = async event => {
   enabled.disabled = false;
   language.value = saved.language === 'en' ? 'en' : 'zh';
   localizeUI();
+  if (importTab) {
+    language.hidden = true;
+    importFile.textContent = t('Choose JSON file');
+    importFile.hidden = importFile.disabled = false;
+    return;
+  }
   await showTotal();
   const config = settings(saved);
   hideDirect.checked = config.hideDirect;
@@ -305,15 +331,15 @@ copy.onclick = async () => {
   }
 };
 clear.onclick = async () => {
-  if (!confirm(t('Delete all saved matches from this device?'))) return;
-  const keys = historyKeys;
+  if (!await ask('Delete all saved matches from this device?', 'Clear history')) return;
   resetHistory();
   try {
+    const keys = (await api.storage.local.getKeys()).filter(k => k.startsWith('match:'));
     await api.storage.local.remove(keys);
     statusLine.textContent = "";
     if (historyPanel.open) await showHistory();
   } catch (error) {
-    statusLine.textContent = 'Could not clear history. Reopen to retry.';
+    statusLine.textContent = t('Could not clear history. Reopen to retry.');
     console.error(error);
   }
 };
@@ -323,7 +349,7 @@ async function showTotal() {
   historyPanel.querySelector('summary').textContent = t('Saved matches') + ' · ' + keys.filter(k => k.startsWith('match:')).length;
 }
 api.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local') return;
+  if (area !== 'local' || importTab) return;
   if (changes.enabled && enabled.checked !== (changes.enabled.newValue !== false)) {
     enabled.checked = changes.enabled.newValue !== false;
     refresh();
@@ -383,16 +409,31 @@ function readBackup(data) {
   return {language,groups:groups.map(g => ({keys:g.keys})),keywords,exceptions,grok,premium,hideDirect};
 }
 const backup = document.querySelector('#backup');
-document.querySelector('#import').onclick = () => backup.click();
+importFile.onclick = () => backup.click();
+document.querySelector('#import').onclick = async () => {
+  // Firefox may close the popup as soon as the file picker takes focus.
+  if (location.protocol !== 'moz-extension:') return backup.click();
+  try {
+    await api.tabs.create({url:api.runtime.getURL('report.html#import-tab')});
+    // On Android the extension overlay can stay above the newly selected tab.
+    window.close();
+  } catch {
+    statusLine.textContent = t('Could not import settings.');
+  }
+};
 backup.onchange = async () => {
   const file = backup.files[0];
   if (!file) return;
   backup.value = '';
+  statusLine.textContent = '';
   try {
     const config = readBackup(JSON.parse(await file.text()));
-    if (!confirm(t('Replace saved settings with this backup?'))) return;
+    if (!await ask('Replace saved settings with this backup?', 'Replace settings')) return;
     await saveSettings(config);
-    location.reload();
+    if (importTab) {
+      importFile.hidden = true;
+      statusLine.textContent = t('Settings imported. You can close this tab.');
+    } else location.reload();
   } catch {
     statusLine.textContent = t('Could not import settings.');
   }
