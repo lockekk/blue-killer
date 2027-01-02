@@ -1,5 +1,10 @@
 const api = globalThis.browser ?? globalThis.chrome;
 let config;
+let excluded = false;
+function skipPage() {
+  const path = globalThis.location?.pathname ?? '';
+  return Boolean(config?.skipHistoryLists && /^\/i\/(history|lists)(?:\/|$)/.test(path));
+}
 const recorded = new Map();
 let saveError = false;
 let historyFull = false;
@@ -9,6 +14,8 @@ function staleContext(error) {
   if (api.runtime?.id && !error?.message?.includes('Extension context invalidated')) return false;
   observer.disconnect();
   globalThis.navigation?.removeEventListener('currententrychange', routeChanged);
+  globalThis.removeEventListener?.('popstate', routeChanged);
+  document.removeEventListener?.('quiet-x-route', routeChanged);
   if (timer != null) cancelAnimationFrame(timer);
   config = undefined;
   return true;
@@ -23,7 +30,7 @@ async function record(entries) {
       historyFull = true;
       return;
     }
-    if (config?.enabled === false) {
+    if (config?.enabled === false || skipPage()) {
       for (const key of Object.keys(entries)) recorded.delete(key);
       return;
     }
@@ -185,7 +192,7 @@ let timer;
 const dirty = new Set();
 function update(full = true) {
   timer = null;
-  if (!config || config.enabled === false || staleContext()) return;
+  if (!config || config.enabled === false || excluded || staleContext()) return;
   const posts = new Set();
   if (full) {
     cleanPage(document);
@@ -203,14 +210,23 @@ function update(full = true) {
 }
 // X reuses articles when navigating between the feed and a thread.
 function routeChanged() {
+  if (!config) return;
   const next = openedPostId();
+  if (excluded !== skipPage()) {
+    openedId = next;
+    applyPage();
+    return;
+  }
   if (next === openedId) return;
   openedId = next;
   update();
 }
 globalThis.navigation?.addEventListener('currententrychange', routeChanged);
+globalThis.addEventListener?.('popstate', routeChanged);
+document.addEventListener?.('quiet-x-route', routeChanged);
 const observer = new MutationObserver(mutations => {
   routeChanged();
+  if (excluded || !config?.enabled) return;
   for (const mutation of mutations) {
     const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
     if (!target || (mutation.type === 'characterData' && target.closest('time'))) continue;
@@ -227,7 +243,7 @@ const watchedKeys = [...preferenceKeys, 'enabled'];
 api.runtime.onMessage.addListener((message, sender, respond) => {
   if (message?.type !== 'snapshot') return;
   // Read the latest saved settings even if the storage change event is still pending.
-  load().then(() => respond({saveError, historyFull, posts:config?.enabled === false ? [] :
+  load().then(() => respond({saveError, historyFull, excluded, posts:excluded || config?.enabled === false ? [] :
     Array.from(document.querySelectorAll(article), post => decisions.get(post))}), () => respond(null));
   return true;
 });
@@ -239,8 +255,15 @@ async function load() {
     if (!staleContext(error)) throw error;
     return;
   }
+  applyPage();
+}
+function applyPage() {
+  excluded = skipPage();
+  openedId = openedPostId();
   const root = document.documentElement;
-  if (!config.enabled) {
+  const startIncluded = root && !config.skipHistoryLists && !root.hasAttribute('data-quiet-x-include-history-lists');
+  root?.toggleAttribute('data-quiet-x-include-history-lists', !config.skipHistoryLists);
+  if (!config.enabled || excluded) {
     root?.setAttribute('data-quiet-x-paused', '');
     observer.disconnect();
     if (timer != null) cancelAnimationFrame(timer);
@@ -252,7 +275,7 @@ async function load() {
     }
     return;
   }
-  if (root?.hasAttribute('data-quiet-x-paused')) {
+  if (root && (root.hasAttribute('data-quiet-x-paused') || startIncluded)) {
     root.removeAttribute('data-quiet-x-paused');
     document.dispatchEvent(new Event('quiet-x-resume'));
   }

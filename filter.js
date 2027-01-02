@@ -87,7 +87,20 @@
 
   const article = 'article[data-testid="tweet"]';
   // The isolated content script owns the switch. This script runs in X's page.
-  const paused = () => document.documentElement?.hasAttribute('data-quiet-x-paused');
+  // Skip these routes even before the isolated script has read the preferences.
+  const paused = () => document.documentElement?.hasAttribute('data-quiet-x-paused') ||
+    (!document.documentElement?.hasAttribute('data-quiet-x-include-history-lists') && /^\/i\/(history|lists)(?:\/|$)/.test(globalThis.location?.pathname ?? ''));
+  // Older Firefox versions lack Navigation API events for same-document changes.
+  if (!window.navigation && window.history) {
+    for (const name of ['pushState','replaceState']) {
+      const original = history[name];
+      history[name] = function (...args) {
+        const result = original.apply(this, args);
+        document.dispatchEvent(new Event('quiet-x-route'));
+        return result;
+      };
+    }
+  }
   const dirty = new Set();
   let pending = false;
   let all = false;

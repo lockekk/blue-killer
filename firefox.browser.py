@@ -129,7 +129,14 @@ with tempfile.TemporaryDirectory() as tmp, HTTPServer(('127.0.0.1', 0), Feed) as
     with webdriver.Firefox(options=options) as driver:
         driver.install_web_extension(str(package), permanent=False)
         wait = WebDriverWait(driver, 10)
-        driver.get(f'http://127.0.0.1:{server.server_port}/home')
+        driver.get(f'http://127.0.0.1:{server.server_port}/i/history?test=1')
+        def skipped(d):
+            return d.execute_script('return document.documentElement.hasAttribute("data-quiet-x-paused")')
+        wait.until(skipped)
+        assert driver.find_element('css selector', 'article').is_displayed()
+        driver.execute_script("history.pushState({}, '', '/i/lists/123')")
+        assert skipped(driver)
+        driver.execute_script("history.replaceState({}, '', '/home')")
         wait.until(lambda d: not d.find_element('css selector', 'article').is_displayed())
         wait.until(lambda d: d.find_element('css selector', 'article').is_displayed())
         print('Firefox', driver.capabilities['browserVersion'], 'filter, history, badge and pause passed')

@@ -133,12 +133,14 @@ function edit(groups) {
 }
 document.querySelector('#new').onclick = () => addRule({keys:[]});
 const hideDirect = document.querySelector('#hideDirect');
+const skipHistoryLists = document.querySelector('#skipHistoryLists');
 const grok = document.querySelector('#grok');
 const premium = document.querySelector('#premium');
 const exceptions = document.querySelector('#exceptions');
 const words = document.querySelector('#words');
 document.querySelector('#reset').onclick = () => {
   hideDirect.checked = true;
+  skipHistoryLists.checked = true;
   grok.checked = premium.checked = true;
   words.value = exceptions.value = '';
   edit(defaults);
@@ -154,8 +156,13 @@ async function refresh() {
     return;
   }
   try {
-    const {posts, saveError, historyFull} = await api.tabs.sendMessage(tab.id, {type:'snapshot'});
+    const {posts, saveError, historyFull, excluded} = await api.tabs.sendMessage(tab.id, {type:'snapshot'});
     if (request !== revision) return;
+    if (excluded) {
+      button.hidden = true;
+      main.textContent = t('Filtering skipped on this page.');
+      return;
+    }
     render(posts);
     if (historyFull) statusLine.textContent = t('History paused. Copy and clear saved matches to resume.');
     else if (saveError) statusLine.textContent = t('Could not save matches. Copy history and free local storage.');
@@ -186,7 +193,8 @@ form.onsubmit = async event => {
   const groups = readGroups();
   try {
     const keywords = entries(words);
-    const config = {groups, keywords, hideDirect:hideDirect.checked, exceptions:entries(exceptions), grok:grok.checked, premium:premium.checked};
+    const config = {groups, keywords, hideDirect:hideDirect.checked, exceptions:entries(exceptions), grok:grok.checked, premium:premium.checked,
+      skipHistoryLists:skipHistoryLists.checked};
     await saveSettings(config);
     document.querySelector('#menu').open = false;
     statusLine.textContent = config.grok || config.premium || keywords.length || groups.some(g => g.keys.length) ? t('Rules saved') : t('All filters off');
@@ -211,6 +219,7 @@ form.onsubmit = async event => {
   await showTotal();
   const config = settings(saved);
   hideDirect.checked = config.hideDirect;
+  skipHistoryLists.checked = config.skipHistoryLists;
   grok.checked = config.grok;
   premium.checked = config.premium;
   exceptions.value = config.exceptions.join('\n');
@@ -397,16 +406,17 @@ document.querySelector('#export').onclick = async () => {
 };
 
 function readBackup(data) {
-  const {format,language,groups,keywords,exceptions,grok,premium,hideDirect=true} = data;
+  const {format,language,groups,keywords,exceptions,grok,premium,hideDirect=true,skipHistoryLists=true} = data;
   const listValid = list => Array.isArray(list) && list.every(s => typeof s === 'string' && s.trim() !== '');
   if (format !== 'blue-killer-1' || !['en','zh'].includes(language) ||
       !listValid(keywords) || !listValid(exceptions) ||
+      typeof skipHistoryLists !== 'boolean' ||
       typeof hideDirect !== 'boolean' || typeof grok !== 'boolean' || typeof premium !== 'boolean' ||
       !Array.isArray(groups) || !groups.every(g => Array.isArray(g.keys) &&
         g.keys.every(k => typeof k === 'string' && Object.hasOwn(conditions,k)))) {
     throw Error('Invalid settings');
   }
-  return {language,groups:groups.map(g => ({keys:g.keys})),keywords,exceptions,grok,premium,hideDirect};
+  return {language,groups:groups.map(g => ({keys:g.keys})),keywords,exceptions,grok,premium,hideDirect,skipHistoryLists};
 }
 const backup = document.querySelector('#backup');
 importFile.onclick = () => backup.click();

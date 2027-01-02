@@ -1,5 +1,7 @@
 const language = document.querySelector('#language');
 const zh = {
+  'Skip X History and Lists':'跳过 X 浏览历史和列表',
+  'Filtering skipped on this page.':'此页面已跳过过滤。',
   'Cancel':'取消', 'Replace settings':'替换设置', 'Choose JSON file':'选择 JSON 文件',
   'Settings imported. You can close this tab.':'设置已导入，可以关闭此标签页。',
   'Could not clear history. Reopen to retry.':'无法清空记录，请重新打开后重试。',

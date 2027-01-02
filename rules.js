@@ -13,7 +13,8 @@ const defaults = [
 function settings(saved) {
   const groups = (saved.groups ?? defaults).flatMap(group =>
     group.mode === 'any' ? group.keys.map(key => ({keys:[key]})) : [{keys:group.keys}]);
-  return {groups, hideDirect:saved.hideDirect ?? true, exceptions:saved.exceptions ?? [], grok:saved.grok ?? true, premium:saved.premium ?? true, keywords:saved.keywords ?? []};
+  return {groups, hideDirect:saved.hideDirect ?? true, exceptions:saved.exceptions ?? [], grok:saved.grok ?? true, premium:saved.premium ?? true, keywords:saved.keywords ?? [],
+    skipHistoryLists:saved.skipHistoryLists ?? true};
 }
 
 function matchesEntry(entry, handle, text) {
@@ -50,7 +51,7 @@ function evaluateRules(groups, facts, keywords = [], text = '') {
   return {reason, label: notes.join(' · ') || 'Filters off'};
 }
 
-const preferenceKeys = ['groups', 'keywords', 'exceptions', 'hideDirect', 'grok', 'premium'];
+const preferenceKeys = ['groups', 'keywords', 'exceptions', 'hideDirect', 'grok', 'premium', 'skipHistoryLists'];
 function pageMatch(config, text) {
   // Keep ordinary uses of the English verb, including "I grok this".
   const mentions = text.replace(/\b(?:I|we|you|they|can|cannot|can't|to|don't|didn't)\s+grok\b/gi, phrase =>
