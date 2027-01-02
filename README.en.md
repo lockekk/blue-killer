@@ -23,9 +23,11 @@ Requires Chrome 130 or later.
 2. Click **Add to Chrome**, then **Add extension**.
 3. Refresh any open X tabs. Pin **blue-killer** from Chrome’s Extensions menu.
 
-## Try in Firefox
+## Install in Firefox
 
-Requires desktop Firefox 144 or later. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, select this folder’s `manifest.json` and refresh X. Firefox removes temporary extensions on restart. For a permanent installation, Firefox requires a signed package.
+Requires desktop Firefox 144 or later. Version 0.2.3 has been submitted to Firefox Add-ons. Once published, search for `blue-killer` there, click **Add to Firefox**, confirm and refresh X.
+
+To try it before publication, download and extract the source code. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, select the repository’s top-level `manifest.json` and refresh X. Firefox removes temporary extensions on restart. For a permanent installation, Firefox requires a signed package.
 
 ## Upgrade notes
 
