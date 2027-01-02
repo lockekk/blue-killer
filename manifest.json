@@ -3,7 +3,7 @@
   "minimum_chrome_version": "130",
   "name": "blue-killer",
   "description": "Filter posts and replies on X by blue tag, follow status, language, ads or keywords. Hide Grok and Premium prompts.",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "content_scripts": [
     {
       "matches": [
