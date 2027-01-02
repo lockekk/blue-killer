@@ -83,7 +83,7 @@ const assert = require('node:assert/strict');
     assert.equal(await page.locator('#desktop-live').isVisible(),false);
     assert.equal(await page.locator('#neighbor').isVisible(),true);
     assert.equal(await page.locator('#other:visible,[data-testid=TopNavBar]:visible').count(),2);
-    for (const path of ['/i/history?tab=all', '/i/lists/', '/i/lists/123']) {
+    for (const path of ['/i/history?tab=all', '/i/lists/', '/i/lists/123', '/notifications', '/notifications/mentions?tab=all']) {
       await navigate(path);
       await page.waitForSelector('html[data-quiet-x-paused]', {state:'attached',timeout:3000});
       assert.equal((await visible()).length, 5);
@@ -91,6 +91,8 @@ const assert = require('node:assert/strict');
       assert.equal(await page.locator('#desktop-live').isVisible(),true);
       assert.equal(await page.locator('#live-fixture header').evaluate(el => el.offsetHeight),153);
     }
+    await navigate('/notifications-extra');
+    await first.waitFor({state:'hidden',timeout:3000});
     await navigate('/i/lists-extra');
     await first.waitFor({state:'hidden',timeout:3000});
     await page.evaluate(() => document.querySelector('#live-fixture').remove());
@@ -129,7 +131,7 @@ const assert = require('node:assert/strict');
     await popup.bringToFront();
     await popup.click('#menu summary');
     assert.equal(await popup.isChecked('#skipHistoryLists'), true);
-    await navigate('/i/lists/123');
+    await navigate('/notifications');
     await first.waitFor({state:'visible',timeout:3000});
     await popup.uncheck('#skipHistoryLists');
     await popup.click('[type=submit]');

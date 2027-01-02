@@ -44,7 +44,7 @@ Direct hiding is now on by default for new installations and older settings or b
 
 ## What gets hidden?
 
-By default, filtering skips X History and Lists, including individual lists. To filter these pages too, uncheck **Skip X History and Lists** under **Filters** and save. This setting also applies to older installations without importing anything.
+By default, filtering skips X History, Lists and Notifications, including individual lists. To filter these pages too, uncheck **Skip X History, Lists and Notifications** under **Filters** and save. This setting also applies to older installations without importing anything.
 
 On filtered pages, blue-killer hides the **Live on X** panel and the mobile broadcast row above the feed. A post mentioning “live” stays subject to your usual rules.
 

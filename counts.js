@@ -3,7 +3,7 @@ let config;
 let excluded = false;
 function skipPage() {
   const path = globalThis.location?.pathname ?? '';
-  return Boolean(config?.skipHistoryLists && /^\/i\/(history|lists)(?:\/|$)/.test(path));
+  return Boolean(config?.skipHistoryLists && /^\/(?:i\/(?:history|lists)|notifications)(?:\/|$)/.test(path));
 }
 const recorded = new Map();
 let saveError = false;

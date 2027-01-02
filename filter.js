@@ -89,7 +89,7 @@
   // The isolated content script owns the switch. This script runs in X's page.
   // Skip these routes even before the isolated script has read the preferences.
   const paused = () => document.documentElement?.hasAttribute('data-quiet-x-paused') ||
-    (!document.documentElement?.hasAttribute('data-quiet-x-include-history-lists') && /^\/i\/(history|lists)(?:\/|$)/.test(globalThis.location?.pathname ?? ''));
+    (!document.documentElement?.hasAttribute('data-quiet-x-include-history-lists') && /^\/(?:i\/(?:history|lists)|notifications)(?:\/|$)/.test(globalThis.location?.pathname ?? ''));
   // Older Firefox versions lack Navigation API events for same-document changes.
   if (!window.navigation && window.history) {
     for (const name of ['pushState','replaceState']) {

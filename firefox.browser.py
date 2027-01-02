@@ -129,7 +129,7 @@ with tempfile.TemporaryDirectory() as tmp, HTTPServer(('127.0.0.1', 0), Feed) as
     with webdriver.Firefox(options=options) as driver:
         driver.install_web_extension(str(package), permanent=False)
         wait = WebDriverWait(driver, 10)
-        driver.get(f'http://127.0.0.1:{server.server_port}/i/history?test=1')
+        driver.get(f'http://127.0.0.1:{server.server_port}/notifications?test=1')
         def skipped(d):
             return d.execute_script('return document.documentElement.hasAttribute("data-quiet-x-paused")')
         wait.until(skipped)

@@ -66,7 +66,7 @@ Keep the runner active during testing. In Firefox, open X Home, then **Menu → 
 | --- | --- |
 | Desktop Home with a live broadcast | The **Live on X** card disappears. Neighboring sidebar cards remain. Inspect the plain card under `[data-testid="sidebarColumn"]` with a heading and broadcast buttons. |
 | Pixel Home with a live broadcast | The broadcast row below `TopNavBar` disappears. The feed starts directly below the toolbar with no empty strip. Timeline tabs still work. |
-| History and Lists | Visit `/i/history`, `/i/lists/` and a list detail page from Home. Filtering and new match recording pause by default. Return to Home without reloading and verify filtering resumes. One **Skip X History and Lists** checkbox controls both. |
+| Excluded pages | Visit `/i/history`, `/i/lists/` a list detail page, and `/notifications` from Home. Filtering and new match recording pause by default. Return to Home without reloading and verify filtering resumes. One **Skip X History, Lists and Notifications** checkbox controls all three. |
 | Popup and saved matches | Compare the current tab’s matched count with loaded posts. Saved matches count distinct URLs across tabs and may differ. Canceling a clear prompt must preserve them. |
 
 Verify a Live card actually exists before calling the check passed. With permission, briefly switch **Hide on X** off and back on, restoring the original state. Alternatively, inspect the card’s computed height and its neighbors. A missing broadcast, a logged-out page, a fixture, or a resized mobile browser cannot establish a desktop live-page pass.
