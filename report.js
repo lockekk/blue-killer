@@ -14,11 +14,18 @@ function ask(question, action) {
   document.querySelector('#question').textContent = t(question);
   cancel.textContent = t('Cancel');
   approve.textContent = t(action);
-  cancel.onclick = () => dialog.close('cancel');
-  approve.onclick = () => dialog.close('approve');
-  dialog.returnValue = '';
   return new Promise(resolve => {
-    dialog.onclose = () => resolve(dialog.returnValue === 'approve');
+    // A queued close event from an earlier attempt must never answer a new prompt.
+    function finish(approved) {
+      dialog.close();
+      resolve(approved);
+    }
+    cancel.onclick = () => finish(false);
+    approve.onclick = () => finish(true);
+    dialog.oncancel = event => {
+      event.preventDefault();
+      finish(false);
+    };
     dialog.showModal();
   });
 }
