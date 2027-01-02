@@ -24,8 +24,11 @@ def firefox_files(source):
 def write_zip(path, files):
     with ZipFile(path, 'w') as archive:
         for name, content in files.items():
-            # Fixed timestamps keep a rebuild independent of the checkout date.
-            archive.writestr(ZipInfo(name), content, compress_type=ZIP_DEFLATED)
+            # Fix timestamps, platform and regular-file permissions across hosts.
+            info = ZipInfo(name)
+            info.create_system = 3  # Unix
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, content, compress_type=ZIP_DEFLATED)
     print(path)
 
 
