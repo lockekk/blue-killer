@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">简体中文</a> · English</p>
 
-<p align="center">A Chrome extension for reviewing posts and hiding distractions on X.</p>
+<p align="center">A Chrome and Firefox extension for reviewing posts and hiding distractions on X.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0"></a>
@@ -22,6 +22,10 @@ Requires Chrome 130 or later.
 1. Open [blue-killer in the Chrome Web Store](https://chromewebstore.google.com/detail/blue-killer/jnlciflnjglkhahjdikegbbbndkgkjca).
 2. Click **Add to Chrome**, then **Add extension**.
 3. Refresh any open X tabs. Pin **blue-killer** from Chrome’s Extensions menu.
+
+## Try in Firefox
+
+Requires desktop Firefox 144 or later. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, select this folder’s `manifest.json` and refresh X. Firefox removes temporary extensions on restart. For a permanent installation, Firefox requires a signed package.
 
 ## Upgrade notes
 
@@ -62,13 +66,13 @@ Under **Filters**, enter exact handles such as `@example` or text phrases, separ
 
 **Exceptions** take priority. If the author or text of a post or its quote matches an exception, the whole post stays visible and no new match is saved. Existing history remains available.
 
-Click **Save**. Settings persist in Chrome local storage when updating the same extension in the same browser profile. Before removing the extension, moving it or changing profiles, use **Export settings** to download your saved filters and language. **Import settings** validates the file and asks before replacing settings. The JSON contains private handles and terms in plain text. It excludes history.
+Click **Save**. Settings persist in local extension storage when updating the same extension in the same browser profile. Before removing the extension, moving it or changing profiles, use **Export settings** to download your saved filters and language. **Import settings** validates the file and asks before replacing settings. The JSON contains private handles and terms in plain text. It excludes history.
 
 ## Review matches and privacy
 
 The badge is blank at zero and counts unique saved post URLs across tabs and refreshes. The popup also shows how many currently loaded posts matched. **Saved matches** lets you open posts and quotes, copy history or clear it. Clearing history resets the badge and keeps your preferences.
 
-The extension reads content X already loaded on `x.com` and `twitter.com`. It makes no additional requests to analyze posts. Chrome stores preferences and match history locally. Outside incognito, each matched post with an available ID gets one entry containing its URL, latest match time, reasons and any available matching quote link.
+The extension reads content X already loaded on `x.com` and `twitter.com`. It makes no additional requests to analyze posts. Your browser stores preferences and match history locally. Outside incognito, each matched post with an available ID gets one entry containing its URL, latest match time, reasons and any available matching quote link.
 
 New history writes pause when the next batch would take local storage above 8 MiB. This leaves space for settings. Copy and clear saved matches to resume recording.
 
@@ -84,6 +88,8 @@ npx playwright-core install chromium
 node popup.browser.cjs
 node replies.browser.cjs
 ```
+
+Run `python3 firefox.browser.py` with desktop Firefox and Selenium 4.55.0 installed to check filtering, history, the badge and pausing on a local feed in a disposable profile.
 
 ### Debug the popup before publishing
 

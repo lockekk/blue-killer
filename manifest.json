@@ -46,7 +46,10 @@
     }
   },
   "background": {
-    "service_worker": "status.js"
+    "service_worker": "status.js",
+    "scripts": [
+      "status.js"
+    ]
   },
   "icons": {
     "16": "icons/16.png",
@@ -55,5 +58,16 @@
     "48": "icons/48.png",
     "64": "icons/64.png",
     "128": "icons/128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "blue-killer@lockekk",
+      "strict_min_version": "144.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
   }
 }

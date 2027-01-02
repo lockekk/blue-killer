@@ -1,3 +1,4 @@
+const api = globalThis.browser ?? globalThis.chrome;
 let config;
 const recorded = new Map();
 let saveError = false;
@@ -5,7 +6,7 @@ let historyFull = false;
 const historyBudget = 8 * 1024 * 1024;
 // Chrome can leave an old content script running after an extension reload.
 function staleContext(error) {
-  if (chrome.runtime?.id && !error?.message?.includes('Extension context invalidated')) return false;
+  if (api.runtime?.id && !error?.message?.includes('Extension context invalidated')) return false;
   observer.disconnect();
   globalThis.navigation?.removeEventListener('currententrychange', routeChanged);
   if (timer != null) cancelAnimationFrame(timer);
@@ -18,7 +19,7 @@ async function record(entries) {
   try {
     // Preserve existing history and leave room for settings and concurrent tabs.
     const bytes = new TextEncoder().encode(JSON.stringify(entries)).length;
-    if (historyFull || await chrome.storage.local.getBytesInUse(null) + bytes > historyBudget) {
+    if (historyFull || await api.storage.local.getBytesInUse(null) + bytes > historyBudget) {
       historyFull = true;
       return;
     }
@@ -26,7 +27,7 @@ async function record(entries) {
       for (const key of Object.keys(entries)) recorded.delete(key);
       return;
     }
-    await chrome.storage.local.set(entries);
+    await api.storage.local.set(entries);
     saveError = false;
   } catch (error) {
     if (staleContext(error)) return;
@@ -166,7 +167,7 @@ function counts(posts) {
     post.toggleAttribute('data-quiet-x-hidden', decision.hidden);
     if (decision.hidden) decision.label = 'Hidden · ' + decision.label;
     if (opened && decision.reason.startsWith('match-')) decision.label = 'Opened post · ' + decision.label;
-    if (decision.id && decision.reason.startsWith('match-') && !chrome.extension.inIncognitoContext) {
+    if (decision.id && decision.reason.startsWith('match-') && !api.extension.inIncognitoContext) {
       const key = 'match:' + id;
       if (recorded.get(key) !== decision.label + decision.quoteUrl) {
         recorded.set(key, decision.label + decision.quoteUrl);
@@ -223,7 +224,7 @@ const observer = new MutationObserver(mutations => {
 });
 const watchedKeys = [...preferenceKeys, 'enabled'];
 // Return a snapshot only when the person opens the toolbar popup.
-chrome.runtime.onMessage.addListener((message, sender, respond) => {
+api.runtime.onMessage.addListener((message, sender, respond) => {
   if (message?.type !== 'snapshot') return;
   // Read the latest saved settings even if the storage change event is still pending.
   load().then(() => respond({saveError, historyFull, posts:config?.enabled === false ? [] :
@@ -232,7 +233,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 });
 async function load() {
   try {
-    const saved = await chrome.storage.local.get(watchedKeys);
+    const saved = await api.storage.local.get(watchedKeys);
     config = {...settings(saved), enabled:saved.enabled !== false};
   } catch (error) {
     if (!staleContext(error)) throw error;
@@ -259,7 +260,7 @@ async function load() {
     attributeFilter: ['data-quiet-x-facts','href','aria-label','title','data-testid'] });
   update();
 }
-chrome.storage.onChanged.addListener((changes, area) => {
+api.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   for (const key of Object.keys(changes)) {
     if (!key.startsWith('match:') || changes[key].newValue !== undefined) continue;

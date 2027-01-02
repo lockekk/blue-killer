@@ -1,6 +1,7 @@
+const api = globalThis.browser ?? globalThis.chrome;
 const main = document.querySelector('main');
 const button = document.querySelector('button');
-document.querySelector('#version').textContent = 'v' + chrome.runtime.getManifest().version;
+document.querySelector('#version').textContent = 'v' + api.runtime.getManifest().version;
 
 function add(parent, tag, text = '') {
   const el = document.createElement(tag);
@@ -133,7 +134,7 @@ async function refresh() {
     return;
   }
   try {
-    const {posts, saveError, historyFull} = await chrome.tabs.sendMessage(tab.id, {type:'snapshot'});
+    const {posts, saveError, historyFull} = await api.tabs.sendMessage(tab.id, {type:'snapshot'});
     if (request !== revision) return;
     render(posts);
     if (historyFull) statusLine.textContent = t('History paused. Copy and clear saved matches to resume.');
@@ -148,7 +149,7 @@ enabled.onchange = async () => {
   const next = enabled.checked;
   statusLine.textContent = '';
   try {
-    await chrome.storage.local.set({enabled:next});
+    await api.storage.local.set({enabled:next});
   } catch {
     enabled.checked = !next;
     statusLine.textContent = t('Could not save filters. Try again.');
@@ -175,8 +176,8 @@ form.onsubmit = async event => {
   }
 };
 (async () => {
-  [tab] = await chrome.tabs.query({active:true, currentWindow:true});
-  const saved = await chrome.storage.local.get([...preferenceKeys,'language','enabled']);
+  [tab] = await api.tabs.query({active:true, currentWindow:true});
+  const saved = await api.storage.local.get([...preferenceKeys,'language','enabled']);
   enabled.checked = saved.enabled !== false;
   enabled.disabled = false;
   language.value = saved.language === 'zh' ? 'zh' : 'en';
@@ -197,8 +198,8 @@ const records = document.querySelector('#records');
 const copy = document.querySelector('#copy');
 const clear = document.querySelector('#clear');
 async function showHistory() {
-  const ids = (await chrome.storage.local.getKeys()).filter(k => k.startsWith('match:'));
-  const saved = await chrome.storage.local.get(ids);
+  const ids = (await api.storage.local.getKeys()).filter(k => k.startsWith('match:'));
+  const saved = await api.storage.local.get(ids);
   const keys = Object.keys(saved)
     .sort((a,b) => saved[b].time - saved[a].time);
   records.replaceChildren();
@@ -241,7 +242,7 @@ async function showHistory() {
   };
   clear.onclick = async () => {
     if (!confirm(t('Delete all saved matches from this device?'))) return;
-    await chrome.storage.local.remove(keys);
+    await api.storage.local.remove(keys);
     statusLine.textContent = "";
     await showHistory();
   };
@@ -249,10 +250,10 @@ async function showHistory() {
 historyPanel.ontoggle = () => { if (historyPanel.open) showHistory(); };
 
 async function showTotal() {
-  const keys = await chrome.storage.local.getKeys();
+  const keys = await api.storage.local.getKeys();
   historyPanel.querySelector('summary').textContent = t('Saved matches') + ' · ' + keys.filter(k => k.startsWith('match:')).length;
 }
-chrome.storage.onChanged.addListener((changes, area) => {
+api.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   if (changes.enabled && enabled.checked !== (changes.enabled.newValue !== false)) {
     enabled.checked = changes.enabled.newValue !== false;
@@ -265,7 +266,7 @@ language.onchange = async () => {
   edit(readGroups());
   statusLine.textContent = '';
   try {
-    await chrome.storage.local.set({language: language.value});
+    await api.storage.local.set({language: language.value});
   } catch {
     statusLine.textContent = t('Could not save language.');
   }
@@ -279,8 +280,8 @@ function entries(field) {
 }
 
 async function saveSettings(config) {
-  await chrome.storage.local.set(config);
-  const saved = await chrome.storage.local.get(Object.keys(config));
+  await api.storage.local.set(config);
+  const saved = await api.storage.local.get(Object.keys(config));
   for (const key of Object.keys(config)) {
     if (JSON.stringify(saved[key]) !== JSON.stringify(config[key])) throw Error('Storage verification failed');
   }
@@ -288,7 +289,7 @@ async function saveSettings(config) {
 
 document.querySelector('#export').onclick = async () => {
   try {
-    const saved = await chrome.storage.local.get([...preferenceKeys,'language']);
+    const saved = await api.storage.local.get([...preferenceKeys,'language']);
     const data = {format:'blue-killer-1', ...settings(saved), language:saved.language ?? 'en'};
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
