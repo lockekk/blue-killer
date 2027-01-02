@@ -180,7 +180,7 @@ form.onsubmit = async event => {
   const saved = await api.storage.local.get([...preferenceKeys,'language','enabled']);
   enabled.checked = saved.enabled !== false;
   enabled.disabled = false;
-  language.value = saved.language === 'zh' ? 'zh' : 'en';
+  language.value = saved.language === 'en' ? 'en' : 'zh';
   localizeUI();
   await showTotal();
   const config = settings(saved);
@@ -359,7 +359,7 @@ async function saveSettings(config) {
 document.querySelector('#export').onclick = async () => {
   try {
     const saved = await api.storage.local.get([...preferenceKeys,'language']);
-    const data = {format:'blue-killer-1', ...settings(saved), language:saved.language ?? 'en'};
+    const data = {format:'blue-killer-1', ...settings(saved), language:saved.language ?? 'zh'};
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
     link.download = 'blue-killer-settings.json';

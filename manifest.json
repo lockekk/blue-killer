@@ -35,7 +35,7 @@
   ],
   "action": {
     "default_popup": "report.html",
-    "default_title": "blue-killer — open or refresh X to start",
+    "default_title": "blue-killer — 请打开或刷新 X 页面",
     "default_icon": {
       "16": "icons/16.png",
       "24": "icons/24.png",
