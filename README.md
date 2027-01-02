@@ -13,7 +13,7 @@
   <a href="https://ko-fi.com/lockekk"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?style=flat-square&logo=kofi&logoColor=white" alt="在 Ko-fi 上请我喝杯咖啡"></a>
 </p>
 
-blue-killer 是一款适用于 Chrome 和桌面版 Firefox 的扩展，可按蓝标、关注状态、中文推文、广告和关键词过滤内容。你可以查看匹配原因，打开原推文，或稍后从记录中回看。扩展弹窗支持**简体中文**和**英语**。
+blue-killer 是一款适用于 Chrome 和 Firefox 的扩展，可按蓝标、关注状态、中文推文、广告和关键词过滤内容。你可以查看匹配原因，打开原推文，或稍后从记录中回看。扩展弹窗默认使用**简体中文**，可在顶部切换到 **English**。已选择的语言会保留。
 
 ## 在 Chrome 中安装
 
@@ -28,6 +28,15 @@ blue-killer 是一款适用于 Chrome 和桌面版 Firefox 的扩展，可按蓝
 需要桌面版 Firefox 144 或更高版本。0.2.3 版已提交至 Firefox 附加组件商店。上架后，在商店搜索 `blue-killer`，点击「添加到 Firefox」，确认安装后刷新 X 标签页。
 
 如需提前试用，请下载并解压本仓库的源代码，打开 `about:debugging#/runtime/this-firefox`，点击「临时载入附加组件」，选择仓库根目录下的 `manifest.json`，然后刷新 X 标签页。重启 Firefox 后，临时扩展会被移除。
+
+### Android 版 Firefox 设置预览
+
+以下截图来自在 Pixel 9 上临时安装的测试版。新版设置界面尚未上架 Firefox 附加组件商店。过滤功能仅适用于在 Firefox 中打开的 x.com 网页。
+
+<p align="center">
+  <img src="docs/screenshots/zh-filters.png" height="400" alt="Android 版 Firefox 中的过滤设置，已开启「在 X 上隐藏」，关键词输入框为空">
+  <img src="docs/screenshots/zh-rules.png" height="400" alt="默认规则分别匹配未关注的蓝标作者和广告">
+</p>
 
 ## 升级说明
 

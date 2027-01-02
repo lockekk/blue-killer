@@ -13,7 +13,7 @@
   <a href="https://ko-fi.com/lockekk"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?style=flat-square&logo=kofi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
 </p>
 
-Set rules for blue tags, follow status, Chinese posts, ads and keywords. See why a post matched, open the original and review saved links later. The popup is available in **English** and **简体中文**.
+Set rules for blue tags, follow status, Chinese posts, ads and keywords. See why a post matched, open the original and review saved links later. The popup defaults to **简体中文**. Choose **English** at the top to switch languages. Your choice is saved.
 
 ## Install in Chrome
 
@@ -28,6 +28,15 @@ Requires Chrome 130 or later.
 Requires desktop Firefox 144 or later. Version 0.2.3 has been submitted to Firefox Add-ons. Once published, search for `blue-killer` there, click **Add to Firefox**, confirm and refresh X.
 
 To try it before publication, download and extract the source code. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, select the repository’s top-level `manifest.json` and refresh X. Firefox removes temporary extensions on restart. For a permanent installation, Firefox requires a signed package.
+
+### Firefox for Android preview
+
+We tested a temporary build on a Pixel 9. The screenshots show the updated settings for x.com in Firefox. This build is not yet available on Firefox Add-ons. The extension works in the browser only.
+
+<p align="center">
+  <img src="docs/screenshots/en-filters.png" height="400" alt="Firefox for Android with Hide on X enabled and the keyword field empty">
+  <img src="docs/screenshots/en-rules.png" height="400" alt="Default rules for blue-tagged authors you don’t follow and for ads">
+</p>
 
 ## Upgrade notes
 
