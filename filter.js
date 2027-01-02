@@ -81,7 +81,6 @@
   function changed(mutations) {
     if (paused()) return;
     for (const mutation of mutations) {
-      if (mutation.attributeName === 'data-quiet-x-paused') return schedule();
       const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
       if (!target || (mutation.type === 'characterData' && target.closest('time'))) continue;
       const post = target.closest(article);
@@ -104,38 +103,47 @@
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
-      if (paused()) {
-        dirty.clear();
-        return;
-      }
-      const posts = all ? document.querySelectorAll(article) : [...dirty].filter(el => el.isConnected);
-      dirty.clear();
-      all = false;
-      for (const post of posts) {
-        const time = [...post.querySelectorAll('time')].find(el =>
-          !el.closest('[role="link"], [data-testid="quoteTweet"]'));
-        const href = time?.closest('a')?.pathname;
-        const id = href?.match(/\/status\/(\d+)/)?.[1];
-        const placement = post.closest('[data-testid="placementTracking"]') ||
-          post.querySelector('[data-testid="placementTracking"]');
-        const ad = placement ||
-          [...post.querySelectorAll('span')].some(span =>
-            /^(Ad|Promoted|广告|廣告|推广|推廣)$/.test(span.textContent.trim()) &&
-            !span.closest('[data-testid="tweetText"], [data-testid="User-Name"], [role="link"], a'));
-        const rendered = renderedTweet(post, id);
-        const data = records.get(id ?? String(rendered?.id_str ?? rendered?.rest_id));
-        const quote = quoteFacts(quoteOf(rendered), data?.quote);
-        const body = post.querySelector('[data-testid="tweetText"]');
-        const facts = JSON.stringify({
-          id: id ?? rendered?.id_str ?? rendered?.rest_id,
-          quote,
-          ...authorFacts(signals(rendered ?? {}), data, body?.closest('[role="link"]') ? undefined : body?.lang),
-          ad: Boolean(data?.ad || ad),
-          source: data?.ad ? 'promotion' : placement ? 'placement' : ad ? 'label' : undefined
-        });
-        if (post.dataset.quietXFacts !== facts) post.dataset.quietXFacts = facts;
-      }
+      scan();
     });
+  }
+
+  // Populate facts synchronously before the isolated script reports the resumed tab.
+  document.addEventListener('quiet-x-resume', () => {
+    all = true;
+    scan();
+  });
+  function scan() {
+    if (paused()) {
+      dirty.clear();
+      return;
+    }
+    const posts = all ? document.querySelectorAll(article) : [...dirty].filter(el => el.isConnected);
+    dirty.clear();
+    all = false;
+    for (const post of posts) {
+      const time = [...post.querySelectorAll('time')].find(el =>
+        !el.closest('[role="link"], [data-testid="quoteTweet"]'));
+      const href = time?.closest('a')?.pathname;
+      const id = href?.match(/\/status\/(\d+)/)?.[1];
+      const placement = post.closest('[data-testid="placementTracking"]') ||
+        post.querySelector('[data-testid="placementTracking"]');
+      const ad = placement ||
+        [...post.querySelectorAll('span')].some(span =>
+          /^(Ad|Promoted|广告|廣告|推广|推廣)$/.test(span.textContent.trim()) &&
+          !span.closest('[data-testid="tweetText"], [data-testid="User-Name"], [role="link"], a'));
+      const rendered = renderedTweet(post, id);
+      const data = records.get(id ?? String(rendered?.id_str ?? rendered?.rest_id));
+      const quote = quoteFacts(quoteOf(rendered), data?.quote);
+      const body = post.querySelector('[data-testid="tweetText"]');
+      const facts = JSON.stringify({
+        id: id ?? rendered?.id_str ?? rendered?.rest_id,
+        quote,
+        ...authorFacts(signals(rendered ?? {}), data, body?.closest('[role="link"]') ? undefined : body?.lang),
+        ad: Boolean(data?.ad || ad),
+        source: data?.ad ? 'promotion' : placement ? 'placement' : ad ? 'label' : undefined
+      });
+      if (post.dataset.quietXFacts !== facts) post.dataset.quietXFacts = facts;
+    }
   }
 
   function inspect(value) {
@@ -176,7 +184,7 @@
 
   new MutationObserver(changed).observe(document, {
     subtree: true, childList: true, characterData: true,
-    attributes: true, attributeFilter: ['href', 'data-testid', 'data-quiet-x-paused']
+    attributes: true, attributeFilter: ['href', 'data-testid']
   });
   schedule();
 })();

@@ -27,7 +27,7 @@ const xhr = class {
 };
 vm.runInNewContext(fs.readFileSync(__dirname+'/filter.js','utf8'), {
   window: {}, XMLHttpRequest: xhr, MutationObserver: class { observe() {} },
-  document: {querySelectorAll: () => posts}, requestAnimationFrame: fn => fn()
+  document: {querySelectorAll: () => posts, addEventListener() {}}, requestAnimationFrame: fn => fn()
 });
 const request = new xhr();
 request.responseURL = 'https://x.com/i/api/graphql/id/HomeTimeline';

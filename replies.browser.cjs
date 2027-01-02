@@ -120,6 +120,9 @@ const assert = require('node:assert/strict');
     await popup.waitForSelector('#menu:not([open])');
     assert.equal(await other.locator('body > :visible').count(),4);
     assert.deepEqual(await worker.evaluate(() => chrome.storage.local.get(['enabled','match:111'])),{enabled:false});
+    // Rebuild the thread while paused. The first resumed summary needs fresh facts.
+    await page.click('button');
+    assert.equal(await page.locator('article[data-quiet-x-facts]').count(),0);
     await master.check();
     await popup.getByText('3 matched of 5 loaded').waitFor({timeout:3000});
     await other.locator('article').last().waitFor({state:'hidden',timeout:3000});

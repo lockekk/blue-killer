@@ -238,8 +238,9 @@ async function load() {
     if (!staleContext(error)) throw error;
     return;
   }
-  document.documentElement?.toggleAttribute('data-quiet-x-paused', !config.enabled);
+  const root = document.documentElement;
   if (!config.enabled) {
+    root?.setAttribute('data-quiet-x-paused', '');
     observer.disconnect();
     if (timer != null) cancelAnimationFrame(timer);
     timer = null;
@@ -249,6 +250,10 @@ async function load() {
       el.removeAttribute('data-quiet-x-ui');
     }
     return;
+  }
+  if (root?.hasAttribute('data-quiet-x-paused')) {
+    root.removeAttribute('data-quiet-x-paused');
+    document.dispatchEvent(new Event('quiet-x-resume'));
   }
   observer.observe(document, { subtree: true, childList: true, characterData: true, attributes: true,
     attributeFilter: ['data-quiet-x-facts','href','aria-label','title','data-testid'] });
