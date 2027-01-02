@@ -172,7 +172,7 @@ function counts(posts) {
       if (recorded.get(key) !== decision.label + decision.quoteUrl) {
         recorded.set(key, decision.label + decision.quoteUrl);
         entries[key] = {url:'https://x.com/i/status/' + id, label:decision.label, quoteUrl:decision.quoteUrl, time:Date.now()};
-        if (recorded.size > 5000) recorded.delete(recorded.keys().next().value);
+        if (recorded.size > 512) recorded.delete(recorded.keys().next().value);
       }
     }
     decision.text = Array.from(text.trim()).slice(0,150).join('');

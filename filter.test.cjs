@@ -82,3 +82,11 @@ const settings = vm.runInNewContext(fs.readFileSync(__dirname+'/rules.js','utf8'
 assert.equal(settings({}).hideDirect,true);
 assert.equal(settings({groups:[]}).hideDirect,true);
 assert.equal(settings({hideDirect:false}).hideDirect,false);
+
+// Recent metadata survives cache pressure. Old entries can be fetched again.
+request.responseText = JSON.stringify(Array.from({length:1501}, (_, i) => ({
+  __typename:'Tweet', rest_id:String(i), user:{is_blue_verified:true}
+})));
+request.send();
+assert.equal(JSON.parse(posts[0].dataset.quietXFacts).blue, undefined);
+assert.equal(JSON.parse(posts[1].dataset.quietXFacts).blue, true);

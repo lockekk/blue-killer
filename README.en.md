@@ -74,6 +74,8 @@ The badge is blank at zero and counts unique saved post URLs across tabs and ref
 
 The extension reads content X already loaded on `x.com` and `twitter.com`. It makes no additional requests to analyze posts. Your browser stores preferences and match history locally. Outside incognito, each matched post with an available ID gets one entry containing its URL, latest match time, reasons and any available matching quote link.
 
+Saved matches shows 40 entries per page, newest first. Closing the panel releases its rows and index. Copy and clear apply to all pages. Copying a large history temporarily needs memory for the full text.
+
 New history writes pause when the next batch would take local storage above 8 MiB. This leaves space for settings. Copy and clear saved matches to resume recording.
 
 **Copy summary** omits URLs, post text and keyword values. **Copy history** includes URLs and matched keywords, so review it before sharing.
@@ -85,6 +87,7 @@ Run `node --test filter.test.cjs counts.test.cjs` for filtering and storage test
 ```sh
 npm install --no-save --package-lock=false playwright-core
 npx playwright-core install chromium
+node history.browser.cjs
 node popup.browser.cjs
 node replies.browser.cjs
 ```

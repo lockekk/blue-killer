@@ -1,5 +1,19 @@
 (() => {
+  // Responses can contain long quoted posts. Bound both count and retained text.
   const records = new Map();
+  let cachedChars = 0;
+  function remember(id, facts) {
+    const size = JSON.stringify(facts).length;
+    cachedChars -= records.get(id)?.size ?? 0;
+    records.delete(id);
+    records.set(id, {...facts, size});
+    cachedChars += size;
+    while (records.size > 1500 || (cachedChars > 1000000 && records.size > 1)) {
+      const oldest = records.keys().next().value;
+      cachedChars -= records.get(oldest).size;
+      records.delete(oldest);
+    }
+  }
 
   // Opened replies can be rendered from X's in-memory cache without a new request.
   function renderedTweet(post, id) {
@@ -154,8 +168,7 @@
     if (item?.rest_id) {
       const id = String(item.rest_id);
       const ad = Boolean(value.promotedMetadata || value.promoted_metadata || records.get(id)?.ad);
-      records.set(id, { ...signals(item), ad, quote: quoteOf(item) ?? records.get(id)?.quote });
-      if (records.size > 10000) records.delete(records.keys().next().value);
+      remember(id, { ...signals(item), ad, quote: quoteOf(item) ?? records.get(id)?.quote });
       schedule();
     }
     for (const child of Object.values(value)) inspect(child);

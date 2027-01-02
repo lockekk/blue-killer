@@ -197,57 +197,126 @@ const historyPanel = document.querySelector('#history');
 const records = document.querySelector('#records');
 const copy = document.querySelector('#copy');
 const clear = document.querySelector('#clear');
-async function showHistory() {
-  const ids = (await api.storage.local.getKeys()).filter(k => k.startsWith('match:'));
-  const saved = await api.storage.local.get(ids);
-  const keys = Object.keys(saved)
-    .sort((a,b) => saved[b].time - saved[a].time);
-  records.replaceChildren();
-  copy.disabled = clear.disabled = !keys.length;
-  copy.textContent = t('Copy history');
-  if (!keys.length) add(records, 'p', t('No saved matches yet.'));
-  let offset = 0;
-  function more() {
-    for (const key of keys.slice(offset, offset + 40)) {
-      const {time,url,label,quoteUrl} = saved[key];
-      const row = add(records, 'article');
-      add(row, 'small', new Date(time).toLocaleString(document.documentElement.lang));
-      add(row, 'p', reasonText(label));
-      if (quoteUrl) quoteLink(row, quoteUrl);
-      const link = add(row, 'a', url);
-      link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-    }
-    offset += 40;
-    if (offset < keys.length) {
-      const next = add(records, 'button', t('Show more'));
-      next.onclick = () => { next.remove(); more(); };
-    }
+const pages = document.querySelector('#pages');
+const previous = document.querySelector('#previous');
+const next = document.querySelector('#next');
+const pageSize = 40;
+let generation = 0, historyKeys = [], offset = 0;
+
+// Keep only the ordered keys between pages. Stop pending reads on collapse.
+async function readHistory(keys, version, visit) {
+  for (let i = 0; i < keys.length; i += 200) {
+    const batch = keys.slice(i, i + 200);
+    const saved = await api.storage.local.get(batch);
+    if (version !== generation) return;
+    for (const key of batch) if (saved[key]) visit(key, saved[key]);
   }
-  more();
-  copy.onclick = async () => {
-    const data = keys.map(key => {
-      const {time,url,label,quoteUrl} = saved[key];
-      return [new Date(time).toISOString(),url,reasonText(label),quoteUrl ?? ""].join('\t');
-    }).join('\n');
+}
+function resetHistory() {
+  generation++;
+  historyKeys = [];
+  records.replaceChildren();
+  pages.hidden = true;
+  copy.disabled = clear.disabled = true;
+  copy.textContent = t('Copy history');
+}
+async function showHistory() {
+  resetHistory();
+  const version = generation;
+  const ids = (await api.storage.local.getKeys()).filter(k => k.startsWith('match:'));
+  if (version !== generation) return;
+  const index = [];
+  await readHistory(ids, version, (key, item) => index.push({key, time:item.time}));
+  if (version !== generation) return;
+  historyKeys = index.sort((a,b) => b.time - a.time).map(item => item.key);
+  if (!historyKeys.length) {
+    add(records, 'p', t('No saved matches yet.'));
+    return;
+  }
+  await showPage(0);
+}
+async function showPage(start) {
+  const version = generation;
+  previous.disabled = next.disabled = true;
+  const keys = historyKeys.slice(start, start + pageSize);
+  const saved = await api.storage.local.get(keys);
+  if (version !== generation) return;
+  offset = start;
+  records.replaceChildren();
+  records.scrollTop = 0;
+  for (const key of keys) {
+    if (!saved[key]) continue;
+    const {time,url,label,quoteUrl} = saved[key];
+    const row = add(records, 'article');
+    add(row, 'small', new Date(time).toLocaleString(document.documentElement.lang));
+    add(row, 'p', reasonText(label));
+    if (quoteUrl) quoteLink(row, quoteUrl);
+    const link = add(row, 'a', url);
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  const total = historyKeys.length;
+  pages.hidden = total <= pageSize;
+  pages.querySelector('span').textContent = (start+1) + '–' + (start+keys.length) + ' / ' + total;
+  previous.disabled = !start;
+  next.disabled = start + pageSize >= total;
+  copy.disabled = clear.disabled = false;
+}
+function historyError(error) {
+  console.error(error);
+  resetHistory();
+  add(records, 'p', 'Could not load history. Reopen to retry.');
+}
+previous.onclick = () => showPage(offset - pageSize).catch(historyError);
+next.onclick = () => showPage(offset + pageSize).catch(historyError);
+historyPanel.ontoggle = () => {
+  if (historyPanel.open) showHistory().catch(historyError);
+  else resetHistory();
+};
+copy.onclick = async () => {
+  const version = generation;
+  copy.disabled = clear.disabled = previous.disabled = next.disabled = true;
+  records.querySelector('textarea')?.remove();
+  const lines = [];
+  try {
+    await readHistory(historyKeys, version, (_, {time,url,label,quoteUrl}) => {
+      lines.push([new Date(time).toISOString(),url,reasonText(label),quoteUrl ?? ""].join('\t'));
+    });
+    if (version !== generation) return;
+    const data = lines.join('\n');
     try {
       await navigator.clipboard.writeText(data);
-      copy.textContent = t('Copied');
+      if (version === generation) copy.textContent = t('Copied');
     } catch {
+      if (version !== generation) return;
       const field = add(records, 'textarea');
       field.value = data;
       field.select();
     }
-  };
-  clear.onclick = async () => {
-    if (!confirm(t('Delete all saved matches from this device?'))) return;
+  } catch (error) {
+    historyError(error);
+  } finally {
+    if (version === generation) {
+      copy.disabled = clear.disabled = false;
+      previous.disabled = !offset;
+      next.disabled = offset + pageSize >= historyKeys.length;
+    }
+  }
+};
+clear.onclick = async () => {
+  if (!confirm(t('Delete all saved matches from this device?'))) return;
+  const keys = historyKeys;
+  resetHistory();
+  try {
     await api.storage.local.remove(keys);
     statusLine.textContent = "";
-    await showHistory();
-  };
-}
-historyPanel.ontoggle = () => { if (historyPanel.open) showHistory(); };
+    if (historyPanel.open) await showHistory();
+  } catch (error) {
+    statusLine.textContent = 'Could not clear history. Reopen to retry.';
+    console.error(error);
+  }
+};
 
 async function showTotal() {
   const keys = await api.storage.local.getKeys();
