@@ -1,4 +1,8 @@
-# Debug blue-killer on real browsers
+# Debugging and releasing blue-killer
+
+[Browser setup](#prepare-once) · [Live X checks](#live-x-checks) · [Chrome publishing](#chrome-web-store) · [Firefox release](#firefox-release-checklist) · [Review decisions](#review-decisions)
+
+## Debug on real browsers
 
 Run from the checkout root on macOS. Start with the browser where the problem appeared. For changes shared by browsers, check all three targets on the same revision. Use an existing signed-in X Home tab when authorized. Keep the user's profile, tabs, language, filters and history intact. Normal upgrades need no settings import.
 
@@ -66,11 +70,53 @@ Keep the runner active during testing. In Firefox, open X Home, then **Menu → 
 | --- | --- |
 | Desktop Home with a live broadcast | The **Live on X** card disappears. Neighboring sidebar cards remain. Inspect the plain card under `[data-testid="sidebarColumn"]` with a heading and broadcast buttons. |
 | Pixel Home with a live broadcast | The broadcast row below `TopNavBar` disappears. The feed starts directly below the toolbar with no empty strip. Timeline tabs still work. |
-| Excluded pages | Visit `/i/history`, `/i/lists/` a list detail page, and `/notifications` from Home. Filtering and new match recording pause by default. Return to Home without reloading and verify filtering resumes. One **Skip X History, Lists and Notifications** checkbox controls all three. |
+| Excluded pages | Visit `/i/history`, `/i/lists/`, a list detail page, and `/notifications` from Home. Filtering and new match recording pause by default. Return to Home without reloading and verify filtering resumes. One **Skip X History, Lists and Notifications** checkbox controls all three. |
 | Popup and saved matches | Compare the current tab’s matched count with loaded posts. Saved matches count distinct URLs across tabs and may differ. Canceling a clear prompt must preserve them. |
 
 Verify a Live card actually exists before calling the check passed. With permission, briefly switch **Hide on X** off and back on, restoring the original state. Alternatively, inspect the card’s computed height and its neighbors. A missing broadcast, a logged-out page, a fixture, or a resized mobile browser cannot establish a desktop live-page pass.
 
 ## Keep the handoff short
 
-Use the focused checks in the [development guide](../README.en.md#development) for regressions. Report the revision, browser versions, live checks, simulated checks and gaps separately. If window access is blocked, finish independent checks first. Ask for one specific action only when necessary, such as loading the already-built ZIP. Keep personal screenshots, post text, account names, device IDs and exported settings out of reports. Debugging does not require publishing a build. See the [Firefox release checklist](firefox-release.md).
+Use the focused checks in the [development guide](../README.en.md#development) for regressions. Report the revision, browser versions, live checks, simulated checks and gaps separately. If window access is blocked, finish independent checks first. Ask for one specific action only when necessary, such as loading the already-built ZIP. Keep personal screenshots, post text, account names, device IDs and exported settings out of reports. Debugging does not require publishing a build.
+
+## Chrome Web Store
+
+1. Open the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
+2. Select the existing **blue-killer** listing.
+3. Choose **Package → Upload new package**.
+4. Select `dist/blue-killer-0.2.4-chrome.zip` from the checkout. On this Mac, press **⌘⇧G** in the file picker, paste the following path, and press **Return**.
+
+   ```text
+   /Volumes/Ext/checkouts/blue-killer/dist/blue-killer-0.2.4-chrome.zip
+   ```
+
+5. Verify that the dashboard shows version **0.2.4**.
+6. Click **Submit for review**, keep automatic publishing enabled, and confirm.
+
+Check the dashboard for review status. With automatic publishing enabled, Google publishes the update after approval.
+
+See [Google’s guide to updating a Chrome Web Store item](https://developer.chrome.com/docs/webstore/update).
+
+## Firefox release checklist
+
+Last updated 2027-01-02. Version 0.2.4 is tagged as `v0.2.4` on `main`. Submission to Mozilla still requires separate authorization.
+
+1. **Wait for 0.2.3 approval.** The owner submitted the desktop version to Mozilla. Leave that submission and its platform settings alone. Check the existing listing in [Developer Hub](https://addons.mozilla.org/developers/) for approval or reviewer feedback before proceeding.
+2. **Finish checking 0.2.4 locally.** The update includes the touch layout and Chinese default (`29c1350`), README screenshots (`ec77e33`), version bump (`deb5993`), and Firefox for Android 144+ declaration (`ef49144`). The UI was tested on a Pixel 9 with Firefox 162 and on desktop Chrome 159 and Firefox 162 before the version bump. The Firefox-specific 0.2.4 package passed local lint with zero warnings or errors. Follow [Prepare once](#prepare-once) on the release revision. Extract the source ZIP into a clean directory, run `python3 -B build_firefox.py` there and compare the rebuilt Firefox ZIP with the original. Smoke-test that exact build on Android and desktop.
+3. **Submit only after approval and owner authorization.** Upload 0.2.4 as a new version of the same add-on (`blue-killer@lockekk`). Verify desktop and Android compatibility, attach the matching source archive, and confirm publication before updating both READMEs with installation links.
+
+Preserve the pending submission’s archives. The 0.2.3 builder would omit the background script with the new manifest.
+
+## Review decisions
+
+For 0.2.4, Claude approved the changes through `d1bc191` with no blockers. The owner marked all findings **no fix** on 2027-01-02. These are closed decisions, including the coverage gaps.
+
+| Finding | Decision |
+| --- | --- |
+| Returning from an excluded page without the Navigation API remains unverified on Firefox 144–146. Firefox 144 timed out during startup. | No fix |
+| Grok and Premium text matching may affect ordinary text outside posts, including bios and direct messages. | No fix |
+| Live hiding stays automatic. The Pixel broadcast row uses `role="tablist"`, so skipping every tablist would leave it visible. Mobile layout changes and Chinese Live headings remain coverage risks. | No fix |
+| Chrome native file selection and the full desktop Firefox import and confirmation flow have limited manual coverage. | No fix |
+| Concurrent writes can exceed the 8 MiB soft storage limit. | No fix |
+| A closing curly quote in a keyword can affect translated reason labels. | No fix |
+| Python bytecode prevention stays in place. No additional ignore rule for `__pycache__/` is planned. | No fix |

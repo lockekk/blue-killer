@@ -1,9 +1,0 @@
-# Firefox release handoff for 0.2.4
-
-Last updated 2027-01-02. The 0.2.4 changes are approved for `main`. Submission to Mozilla still requires separate authorization.
-
-1. **Wait for 0.2.3 approval.** The owner submitted the desktop version to Mozilla. Leave that submission and its platform settings alone. Check the existing listing in [Developer Hub](https://addons.mozilla.org/developers/) for approval or reviewer feedback before proceeding.
-2. **Finish checking 0.2.4 locally.** The update includes the touch layout and Chinese default (`29c1350`), README screenshots (`ec77e33`), version bump (`deb5993`), and Firefox for Android 144+ declaration (`ef49144`). The UI was tested on a Pixel 9 with Firefox 162 and on desktop Chrome 159 and Firefox 162 before the version bump. The Firefox-specific 0.2.4 package passed local lint with zero warnings or errors. Rebuild the final extension and matching source ZIPs from the release revision, compare their contents, and smoke-test that exact build on Android and desktop. Firefox 144 remains untested.
-3. **Submit only after approval and owner authorization.** Upload 0.2.4 as a new version of the same add-on (`blue-killer@lockekk`). Verify desktop and Android compatibility, attach the matching source archive, and confirm publication before updating both READMEs with installation links.
-
-Run `python3 build_firefox.py` from the release checkout. The script writes the extension and matching source ZIPs to `dist/`. It converts the root manifest’s Chrome service worker to a Firefox background script and preserves `browser_specific_settings.gecko_android`. Extract the source ZIP in a clean directory, rerun the script there, and compare the two Firefox ZIPs. The older 0.2.3 build script would omit the background script with the new manifest. Preserve the pending submission’s archives.
